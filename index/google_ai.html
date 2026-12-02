@@ -157,7 +157,7 @@
             <!-- Instructor Mode Notice -->
             <div id="instructor-resource-hint" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-800 flex items-center gap-2.5">
                 <i class="fa-solid fa-eye-slash text-amber-600"></i>
-                <span>您目前位於<strong>講師介面</strong>：您可以隨時新增、編輯、刪除、<strong>拖曳卡片或點擊 ↑ ↓ 箭頭調整備課順序</strong>，也能點擊「隱藏/顯示」控制學員端是否可見（<strong>學員端會自動將最新顯示的資料排在最上方；匯出 Word/PDF 則會依由早到晚的呈現順序排列</strong>）。</span>
+                <span>您目前位於<strong>講師介面</strong>：您可以隨時新增、編輯、刪除、<strong>拖曳卡片或點擊置頂／↑／↓／置底按鈕調整備課順序</strong>，也能點擊「隱藏/顯示」控制學員端是否可見（<strong>學員端會自動將最新顯示的資料排在最上方；匯出 Word/PDF 則會依由早到晚的呈現順序排列</strong>）。</span>
             </div>
 
             <!-- Resources List Container -->
@@ -1113,6 +1113,11 @@
                         ${state.isInstructor ? `
                         <div class="flex flex-wrap items-center gap-1.5">
                             <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden mr-1">
+                                <button onclick="window.moveResourceToEdge('${item.id}', 'top')" ${isFirst ? 'disabled' : ''} title="置頂（移動到最上面）"
+                                        class="px-2 py-1.5 text-xs font-semibold transition-colors flex items-center gap-1 ${isFirst ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'}">
+                                    <i class="fa-solid fa-angles-up"></i><span class="hidden sm:inline">置頂</span>
+                                </button>
+                                <span class="w-px h-4 bg-slate-200"></span>
                                 <button onclick="window.moveResource('${item.id}', -1)" ${isFirst ? 'disabled' : ''} title="向上移動"
                                         class="px-2 py-1.5 text-xs font-semibold transition-colors ${isFirst ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'}">
                                     <i class="fa-solid fa-arrow-up"></i>
@@ -1121,6 +1126,11 @@
                                 <button onclick="window.moveResource('${item.id}', 1)" ${isLast ? 'disabled' : ''} title="向下移動"
                                         class="px-2 py-1.5 text-xs font-semibold transition-colors ${isLast ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'}">
                                     <i class="fa-solid fa-arrow-down"></i>
+                                </button>
+                                <span class="w-px h-4 bg-slate-200"></span>
+                                <button onclick="window.moveResourceToEdge('${item.id}', 'bottom')" ${isLast ? 'disabled' : ''} title="置底（移動到最下面）"
+                                        class="px-2 py-1.5 text-xs font-semibold transition-colors flex items-center gap-1 ${isLast ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'}">
+                                    <i class="fa-solid fa-angles-down"></i><span class="hidden sm:inline">置底</span>
                                 </button>
                             </div>
                             <button onclick="window.toggleResourceVisibility('${item.id}', ${isHidden})" 
@@ -1240,6 +1250,23 @@
 
             const [moved] = list.splice(idx, 1);
             list.splice(targetIdx, 0, moved);
+            await persistResourceOrder(list);
+        };
+
+        window.moveResourceToEdge = async function(id, position) {
+            if (!state.isInstructor) return;
+            const list = [...state.resources];
+            const idx = list.findIndex(r => r.id === id);
+            if (idx === -1) return;
+            if (position === 'top' && idx === 0) return;
+            if (position === 'bottom' && idx === list.length - 1) return;
+
+            const [moved] = list.splice(idx, 1);
+            if (position === 'top') {
+                list.unshift(moved);
+            } else {
+                list.push(moved);
+            }
             await persistResourceOrder(list);
         };
 
