@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="default-firebase-url" content="https://element-bingo30-default-rtdb.asia-southeast1.firebasedatabase.app" />
   <title>元素賓果大作戰 | 互動化學課堂遊戲</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
@@ -132,9 +134,16 @@
           <span id="tv-player-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">
             在線玩家：30 / 30 人
           </span>
+          <span id="tv-cloud-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            單機模式（房號：----）
+          </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-tv-qr" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold text-sm border border-cyan-500/40 transition-all">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>學生掃碼加入</span>
+          </button>
           <button id="btn-tv-start" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition-all">
             <i data-lucide="play" class="w-4 h-4"></i>
             <span>開始遊戲</span>
@@ -465,6 +474,32 @@
     &lt;Designed by 黃鈺心,Gemini Canvas輔助生成&gt;
   </footer>
 
+  <!-- ==================== STUDENT QR CODE MODAL ==================== -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-md bg-slate-900 border border-cyan-500/40 rounded-3xl p-6 shadow-2xl text-center space-y-4 animate-pop">
+      <button id="btn-close-qr-modal" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-extrabold border border-cyan-500/30 mb-2">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+          <span>學生掃碼加入遊戲</span>
+        </div>
+        <h3 class="text-xl font-black text-white">房間代碼：<span id="qr-modal-room" class="text-amber-400 tracking-widest">4829</span></h3>
+        <p id="qr-modal-mode-desc" class="text-xs text-slate-400 mt-1">學生掃描後將自動套用老師設定的元素題庫</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-inner">
+        <div id="qr-modal-code" class="flex items-center justify-center"></div>
+      </div>
+      <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2">
+        <input id="qr-modal-url" type="text" readonly class="flex-1 bg-transparent text-[11px] text-slate-300 font-mono focus:outline-none truncate" />
+        <button id="btn-copy-qr-url" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0">
+          複製連結
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
   <div id="winner-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="relative w-full max-w-xl bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 shadow-2xl text-center animate-pop">
@@ -712,8 +747,16 @@
 
       localPlayerName: '',
       localPlayerId: null,
-      totalLogins: 1
+      totalLogins: 1,
+
+      firebaseUrl: 'https://element-bingo30-default-rtdb.asia-southeast1.firebasedatabase.app',
+      roomCode: String(Math.floor(1000 + Math.random() * 9000)),
+      isStudentClient: false,
+      firebaseConnected: false,
+      lastSyncedRoundId: null
     };
+
+    let fbPollTimer = null;
 
     let tickTimer = null;
 
@@ -829,6 +872,8 @@
       state.players = nextPlayers;
 
       document.getElementById('winner-modal').classList.add('hidden');
+      clearFirebasePlayers();
+      pushGameToFirebase();
       broadcastState();
       renderAll();
     }
@@ -849,6 +894,7 @@
         state.gameStatus = 'running';
       }
       startTimerLoop();
+      pushGameToFirebase();
       broadcastState();
       renderAll();
     }
@@ -858,6 +904,7 @@
       state.gameStatus = 'paused';
       clearInterval(tickTimer);
       tickTimer = null;
+      pushGameToFirebase();
       broadcastState();
       renderAll();
     }
@@ -893,6 +940,7 @@
 
       SoundFX.playCall();
       scheduleAICheck(nextZ);
+      pushGameToFirebase();
       broadcastState();
       renderAll();
     }
@@ -932,12 +980,17 @@
         else SoundFX.playMark();
       }
 
-      if (count >= state.targetLines && state.winnerId === null) {
+      if (!player.isAI && cleanDbUrl(state.firebaseUrl)) {
+        pushPlayerToFirebase(player);
+      }
+
+      if (count >= state.targetLines && state.winnerId === null && !state.isStudentClient) {
         player.targetReachedAt = Date.now();
         state.winnerId = player.id;
         state.gameStatus = 'finished';
         clearInterval(tickTimer);
         tickTimer = null;
+        pushGameToFirebase();
         triggerWinnerCelebration(player);
       }
 
@@ -981,6 +1034,251 @@
       });
 
       document.getElementById('winner-modal').classList.remove('hidden');
+    }
+
+    function cleanDbUrl(url) {
+      return (url || '').trim().replace(/\/+$/, '');
+    }
+
+    function fbEndpoint(subPath) {
+      const base = cleanDbUrl(state.firebaseUrl);
+      if (!base) return null;
+      return `${base}/rooms/${encodeURIComponent(state.roomCode)}${subPath}.json`;
+    }
+
+    async function pushGameToFirebase() {
+      if (state.isStudentClient) return;
+      const url = fbEndpoint('/game');
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            selectedZ: Array.from(state.selectedZ),
+            targetLines: state.targetLines,
+            intervalSec: state.intervalSec,
+            cueMode: state.cueMode,
+            maxPlayers: state.maxPlayers,
+            gameStatus: state.gameStatus,
+            roundId: state.roundId,
+            cueMap: state.cueMap,
+            deck: state.deck,
+            calledZ: state.calledZ,
+            countdownRemaining: state.countdownRemaining,
+            winnerId: state.winnerId,
+            updatedAt: Date.now()
+          })
+        });
+        state.firebaseConnected = true;
+      } catch (e) {}
+    }
+
+    async function clearFirebasePlayers() {
+      if (state.isStudentClient) return;
+      const url = fbEndpoint('/players');
+      if (!url) return;
+      try {
+        await fetch(url, { method: 'DELETE' });
+      } catch (e) {}
+    }
+
+    async function pushPlayerToFirebase(player) {
+      const url = fbEndpoint(`/players/${encodeURIComponent(player.id)}`);
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: player.id,
+            name: player.name,
+            boardZ: player.boardZ,
+            marked: Array.from(player.marked),
+            linesCount: player.linesCount,
+            firstBingoSeq: player.firstBingoSeq,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function incrementFirebaseTotalLogins() {
+      const base = cleanDbUrl(state.firebaseUrl);
+      if (!base) return;
+      const url = `${base}/stats/totalLogins.json`;
+      try {
+        const res = await fetch(url);
+        const cur = await res.json();
+        const nextVal = (typeof cur === 'number' ? cur : 0) + 1;
+        await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextVal)
+        });
+        state.totalLogins = nextVal;
+      } catch (e) {}
+    }
+
+    async function pollFirebase() {
+      const base = cleanDbUrl(state.firebaseUrl);
+      if (!base) return;
+      try {
+        if (state.isStudentClient) {
+          const res = await fetch(fbEndpoint('/game'));
+          if (!res.ok) return;
+          const g = await res.json();
+          if (!g) return;
+          state.firebaseConnected = true;
+
+          if (Array.isArray(g.selectedZ) && g.selectedZ.length >= 25) {
+            state.selectedZ = new Set(g.selectedZ);
+          }
+          if ([1, 3, 5].includes(g.targetLines)) state.targetLines = g.targetLines;
+          if (typeof g.intervalSec === 'number') state.intervalSec = g.intervalSec;
+          if (g.cueMode) state.cueMode = g.cueMode;
+          if (typeof g.maxPlayers === 'number') state.maxPlayers = g.maxPlayers;
+          if (g.cueMap) state.cueMap = g.cueMap;
+          if (Array.isArray(g.deck)) state.deck = g.deck;
+          if (Array.isArray(g.calledZ)) {
+            const prevLen = state.calledZ.length;
+            state.calledZ = g.calledZ;
+            state.calledSet = new Set(g.calledZ);
+            if (g.calledZ.length > prevLen && g.gameStatus === 'running') {
+              SoundFX.playCall();
+            }
+          }
+          state.gameStatus = g.gameStatus || 'idle';
+          if (typeof g.countdownRemaining === 'number') state.countdownRemaining = g.countdownRemaining;
+
+          const prevRound = state.roundId;
+          if (typeof g.roundId === 'number' && g.roundId !== prevRound) {
+            state.roundId = g.roundId;
+            state.winnerId = null;
+            document.getElementById('winner-modal').classList.add('hidden');
+            const localP = state.players.find(p => p.id === state.localPlayerId);
+            if (localP) {
+              localP.boardZ = createBoardFromPool();
+              localP.marked = new Set();
+              localP.linesCount = 0;
+              localP.firstBingoSeq = null;
+              pushPlayerToFirebase(localP);
+              showToast('老師已開始新局，已為你更新賓果盤！', 'info');
+            }
+          }
+
+          if (g.winnerId && state.winnerId !== g.winnerId) {
+            state.winnerId = g.winnerId;
+            const pRes = await fetch(fbEndpoint(`/players/${encodeURIComponent(g.winnerId)}`));
+            const wData = pRes.ok ? await pRes.json() : null;
+            if (wData) {
+              triggerWinnerCelebration({
+                ...wData,
+                marked: new Set(wData.marked || [])
+              });
+            }
+          }
+          renderAll();
+        } else {
+          // Host polls players joined via Firebase
+          const res = await fetch(fbEndpoint('/players'));
+          if (!res.ok) return;
+          const pObj = await res.json();
+          state.firebaseConnected = true;
+
+          // Also fetch totalLogins
+          try {
+            const sRes = await fetch(`${base}/stats/totalLogins.json`);
+            if (sRes.ok) {
+              const sVal = await sRes.json();
+              if (typeof sVal === 'number' && sVal > state.totalLogins) state.totalLogins = sVal;
+            }
+          } catch (e) {}
+
+          if (pObj && typeof pObj === 'object') {
+            const remotePlayers = Object.values(pObj);
+            let changed = false;
+            remotePlayers.forEach(rp => {
+              if (!rp || !rp.id) return;
+              const existing = state.players.find(p => p.id === rp.id);
+              const remoteMarked = new Set(Array.isArray(rp.marked) ? rp.marked : []);
+              if (!existing) {
+                const aiIdx = state.players.findIndex(p => p.isAI);
+                if (aiIdx !== -1 && state.players.length >= state.maxPlayers) {
+                  state.players.splice(aiIdx, 1);
+                }
+                const newP = {
+                  id: rp.id,
+                  name: rp.name,
+                  isAI: false,
+                  boardZ: Array.isArray(rp.boardZ) ? rp.boardZ : createBoardFromPool(),
+                  marked: remoteMarked,
+                  linesCount: rp.linesCount || 0,
+                  firstBingoSeq: rp.firstBingoSeq || null,
+                  targetReachedAt: null
+                };
+                if (newP.linesCount > 0 && newP.firstBingoSeq === null) {
+                  state.bingoSequenceCounter++;
+                  newP.firstBingoSeq = state.bingoSequenceCounter;
+                }
+                state.players.unshift(newP);
+                changed = true;
+              } else {
+                if (existing.marked.size !== remoteMarked.size || existing.linesCount !== (rp.linesCount || 0)) {
+                  existing.marked = remoteMarked;
+                  existing.linesCount = rp.linesCount || 0;
+                  if (existing.linesCount > 0 && existing.firstBingoSeq === null) {
+                    state.bingoSequenceCounter++;
+                    existing.firstBingoSeq = state.bingoSequenceCounter;
+                  }
+                  changed = true;
+                }
+              }
+            });
+
+            if (changed) {
+              // Check if any remote player won
+              const winner = state.players.find(p => p.linesCount >= state.targetLines);
+              if (winner && state.winnerId === null && state.gameStatus !== 'finished') {
+                winner.targetReachedAt = Date.now();
+                state.winnerId = winner.id;
+                state.gameStatus = 'finished';
+                clearInterval(tickTimer);
+                tickTimer = null;
+                pushGameToFirebase();
+                triggerWinnerCelebration(winner);
+              }
+              renderAll();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function startFirebasePolling() {
+      clearInterval(fbPollTimer);
+      if (!cleanDbUrl(state.firebaseUrl)) return;
+      pollFirebase();
+      fbPollTimer = setInterval(pollFirebase, 1200);
+    }
+
+    function buildStudentJoinUrl() {
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const params = new URLSearchParams();
+      params.set('room', state.roomCode);
+      if (cleanDbUrl(state.firebaseUrl)) {
+        params.set('db', cleanDbUrl(state.firebaseUrl));
+      } else {
+        // Static fallback: encode teacher settings directly into URL
+        const cfg = {
+          z: Array.from(state.selectedZ),
+          l: state.targetLines,
+          s: state.intervalSec,
+          m: state.cueMode
+        };
+        params.set('cfg', btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))));
+      }
+      return `${baseUrl}?${params.toString()}`;
     }
 
     function broadcastState() {
@@ -1146,6 +1444,16 @@
       document.getElementById('tv-interval-badge').textContent = `出題間隔：${state.intervalSec} 秒`;
       document.getElementById('tv-pool-badge').textContent = `題庫：${state.selectedZ.size} 個元素`;
       document.getElementById('tv-player-count-badge').textContent = `在線玩家：${state.players.length} / ${state.maxPlayers} 人`;
+      const cloudBadge = document.getElementById('tv-cloud-badge');
+      if (cloudBadge) {
+        if (cleanDbUrl(state.firebaseUrl)) {
+          cloudBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40';
+          cloudBadge.textContent = `雲端連線・房號 ${state.roomCode}`;
+        } else {
+          cloudBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+          cloudBadge.textContent = `單機模式（房號 ${state.roomCode}）`;
+        }
+      }
 
       const btnStart = document.getElementById('btn-tv-start');
       const btnPause = document.getElementById('btn-tv-pause');
@@ -1397,6 +1705,7 @@
       document.getElementById('input-max-players').value = state.maxPlayers;
       document.getElementById('toggle-ai-fill').checked = state.aiFill30;
 
+
       const cntEl = document.getElementById('teacher-selected-count');
       const cnt = state.selectedZ.size;
       cntEl.textContent = `已選：${cnt} 個元素${cnt < 25 ? '（至少需25個）' : ''}`;
@@ -1554,6 +1863,10 @@
         state.localPlayerId = pid;
         state.totalLogins++;
         try { localStorage.setItem('element_bingo_total_logins', String(state.totalLogins)); } catch (err) {}
+        if (cleanDbUrl(state.firebaseUrl)) {
+          pushPlayerToFirebase(joined);
+          incrementFirebaseTotalLogins();
+        }
         renderAll();
         showToast(`歡迎 ${name} 加入賓果教室！`, 'success');
       }
@@ -1567,6 +1880,7 @@
       const player = state.players.find(p => p.id === state.localPlayerId);
       if (player) {
         player.boardZ = createBoardFromPool();
+        if (cleanDbUrl(state.firebaseUrl)) pushPlayerToFirebase(player);
         broadcastState();
         renderPlayer();
         showToast('已為你重新產生隨機 5×5 賓果盤！', 'success');
@@ -1692,6 +2006,7 @@
         state.maxPlayers = Math.max(0, Math.min(35, maxPVal));
         document.getElementById('input-max-players').value = state.maxPlayers;
       }
+
       try {
         localStorage.setItem('element_bingo_settings', JSON.stringify({
           selectedZ: Array.from(state.selectedZ),
@@ -1699,12 +2014,57 @@
           intervalSec: state.intervalSec,
           cueMode: state.cueMode,
           maxPlayers: state.maxPlayers,
-          aiFill30: state.aiFill30
+          aiFill30: state.aiFill30,
+          firebaseUrl: state.firebaseUrl,
+          roomCode: state.roomCode
         }));
       } catch (err) {}
       resetRound(true);
+      startFirebasePolling();
       return true;
     }
+
+    // QR Code & Firebase Guide Listeners
+    document.getElementById('btn-tv-qr').addEventListener('click', () => {
+      const joinUrl = buildStudentJoinUrl();
+      document.getElementById('qr-modal-room').textContent = state.roomCode;
+      document.getElementById('qr-modal-url').value = joinUrl;
+      document.getElementById('qr-modal-mode-desc').textContent = cleanDbUrl(state.firebaseUrl)
+        ? '雲端即時連線已啟用：學生掃碼即可與大電視同步對戰！'
+        : '目前未設定 Firebase：學生掃碼將套用老師設定的題庫範圍（單機對獎）';
+      const codeBox = document.getElementById('qr-modal-code');
+      codeBox.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(codeBox, {
+          text: joinUrl,
+          width: 220,
+          height: 220,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+      document.getElementById('qr-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-qr-modal').addEventListener('click', () => {
+      document.getElementById('qr-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-copy-qr-url').addEventListener('click', () => {
+      const input = document.getElementById('qr-modal-url');
+      input.select();
+      try {
+        if (navigator.clipboard) navigator.clipboard.writeText(input.value);
+        else document.execCommand('copy');
+        showToast('已複製學生加入連結！', 'success');
+      } catch (e) {
+        document.execCommand('copy');
+        showToast('已複製學生加入連結！', 'success');
+      }
+    });
+
+
 
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       if (saveTeacherSettings()) {
@@ -1730,6 +2090,10 @@
         } else {
           state.totalLogins = Math.max(1, isNaN(savedLogins) ? 1 : savedLogins);
         }
+        const metaDb = document.querySelector('meta[name="default-firebase-url"]');
+        if (metaDb && metaDb.content && !state.firebaseUrl) {
+          state.firebaseUrl = cleanDbUrl(metaDb.content);
+        }
         const savedPin = localStorage.getItem('element_bingo_teacher_pin');
         if (savedPin) state.teacherPin = savedPin;
         const savedCfg = localStorage.getItem('element_bingo_settings');
@@ -1743,9 +2107,38 @@
           if (['mixed', 'zh_to_sym', 'sym_to_zh'].includes(cfg.cueMode)) state.cueMode = cfg.cueMode;
           if (typeof cfg.maxPlayers === 'number' && cfg.maxPlayers >= 0 && cfg.maxPlayers <= 35) state.maxPlayers = cfg.maxPlayers;
           if (typeof cfg.aiFill30 === 'boolean') state.aiFill30 = cfg.aiFill30;
+          if (cfg.firebaseUrl) state.firebaseUrl = cleanDbUrl(cfg.firebaseUrl);
+          if (cfg.roomCode) state.roomCode = cfg.roomCode;
         }
       } catch (err) {}
+
+      // Check URL params for student joining via QR code
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qRoom = params.get('room');
+        const qDb = params.get('db');
+        const qCfg = params.get('cfg');
+        if (qCfg) {
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(qCfg))));
+          if (Array.isArray(parsed.z) && parsed.z.length >= 25) state.selectedZ = new Set(parsed.z);
+          if ([1, 3, 5].includes(parsed.l)) state.targetLines = parsed.l;
+          if (parsed.s >= 1 && parsed.s <= 120) state.intervalSec = parsed.s;
+          if (parsed.m) state.cueMode = parsed.m;
+        }
+        if (qRoom) {
+          state.roomCode = qRoom;
+          state.isStudentClient = true;
+          if (qDb) state.firebaseUrl = cleanDbUrl(qDb);
+          resetRound(false);
+          switchView('player');
+          startFirebasePolling();
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          return;
+        }
+      } catch (err) {}
+
       resetRound(false);
+      startFirebasePolling();
       if (typeof lucide !== 'undefined') lucide.createIcons();
     });
   </script>

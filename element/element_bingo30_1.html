@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>元素賓果大作戰 | 互動化學課堂遊戲</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .ptable-grid {
+      display: grid;
+      grid-template-columns: 64px repeat(18, minmax(38px, 1fr));
+      gap: 4px;
+    }
+    .bingo-cell {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      user-select: none;
+    }
+    .bingo-cell:active {
+      transform: scale(0.94);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.5); }
+      50% { box-shadow: 0 0 24px 6px rgba(250, 204, 21, 0.35); }
+    }
+    .winning-cell {
+      animation: pulseGlow 1.6s infinite;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <i data-lucide="atom" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">元素賓果大作戰</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">支援 30 人同步課堂連線與即時大電視播報</p>
+        </div>
+      </div>
+
+      <!-- View Switcher Tabs -->
+      <nav class="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+        <button id="nav-tv" data-view="tv" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow">
+          <i data-lucide="tv" class="w-4 h-4"></i>
+          <span>教室大電視</span>
+        </button>
+        <button id="nav-player" data-view="player" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+          <span>玩家頁面</span>
+        </button>
+        <button id="nav-teacher" data-view="teacher" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>教師後台</span>
+        </button>
+      </nav>
+
+      <!-- Global Sound Toggle, Login Count & Credit -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-800/90 border border-slate-700 text-[11px] sm:text-xs font-bold text-cyan-300">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>登入總人數：<span id="header-login-count" class="tabular-nums text-white">1</span> 人</span>
+        </span>
+        <button id="btn-sound-toggle" title="切換音效" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 transition-colors">
+          <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 text-right leading-tight max-w-[125px] sm:max-w-[165px] break-words">
+          &lt;Designed by 黃鈺心,Gemini Canvas輔助生成&gt;
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== VIEW 1: 教室大電視 (CLASSROOM BIG TV) ==================== -->
+    <section id="view-tv" class="space-y-5">
+      <!-- Top Status & Control Strip -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="tv-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            待機準備中
+          </span>
+          <span id="tv-target-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            目標：1 條線
+          </span>
+          <span id="tv-interval-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+            出題間隔：5 秒
+          </span>
+          <span id="tv-pool-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            題庫：36 個元素
+          </span>
+          <span id="tv-player-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">
+            在線玩家：30 / 30 人
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-tv-start" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition-all">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>開始遊戲</span>
+          </button>
+          <button id="btn-tv-pause" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all">
+            <i data-lucide="pause" class="w-4 h-4"></i>
+            <span>暫停</span>
+          </button>
+          <button id="btn-tv-next" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all disabled:opacity-40" disabled>
+            <i data-lucide="skip-forward" class="w-4 h-4"></i>
+            <span>立即下一題</span>
+          </button>
+          <button id="btn-tv-reset" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition-all">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>重置新局</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main TV Grid: Left = Element Caller, Right = Leaderboard / 30 Players -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left 7 cols: Current Element Stage + History -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <!-- Hero Element Caller Card -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950/60 to-slate-900 border border-indigo-500/30 p-6 sm:p-8 shadow-2xl flex flex-col items-center justify-center min-h-[320px]">
+            <div class="absolute top-4 left-5 flex items-center gap-2">
+              <span id="tv-round-counter" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700">
+                第 0 / 36 題
+              </span>
+              <span id="tv-cue-type-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                等待開始
+              </span>
+            </div>
+
+            <!-- Countdown Ring / Bar -->
+            <div class="absolute top-4 right-5 flex items-center gap-2">
+              <span class="text-xs text-slate-400">下一題倒數</span>
+              <span id="tv-countdown-num" class="text-lg font-black tabular-nums text-cyan-400 w-10 text-right">--s</span>
+            </div>
+
+            <!-- Big Element Display -->
+            <div id="tv-current-element-box" class="my-6 text-center">
+              <div class="text-slate-500 text-lg font-semibold">點擊「開始遊戲」出第一道元素題目</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full max-w-md h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+              <div id="tv-countdown-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-100" style="width: 0%"></div>
+            </div>
+            <p id="tv-match-hint" class="mt-3 text-xs sm:text-sm text-slate-400 text-center">
+              電腦出中文名稱時，請在賓果盤找英文符號；出英文符號時，請找中文名稱！
+            </p>
+          </div>
+
+          <!-- Called Elements History -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-cyan-400"></i>
+                <span>已出題目紀錄（最新在左）</span>
+              </h2>
+              <span id="tv-history-count" class="text-xs text-slate-400">0 個</span>
+            </div>
+            <div id="tv-history-list" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1">
+              <span class="text-xs text-slate-500">尚未出題</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 cols: Top 10 Leaderboard (3/5 lines) OR 30 Players Live Grid -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h2 id="tv-board-title" class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                <span>全班連線即時戰況（30人）</span>
+              </h2>
+              <span id="tv-board-subtitle" class="text-xs font-semibold text-indigo-400">先連成 1 條線獲勝</span>
+            </div>
+
+            <!-- Top 10 Priority Section -->
+            <div id="tv-top10-container" class="space-y-2 mb-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- All 30 Players Compact Matrix -->
+            <div class="border-t border-slate-800 pt-3 mt-auto">
+              <div class="flex items-center justify-between mb-2">
+                <span id="tv-all-players-label" class="text-xs font-bold text-slate-400">全班玩家即時狀態</span>
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>真人</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-500"></span>AI同學</span>
+                </div>
+              </div>
+              <div id="tv-all30-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
+                <!-- 30 compact player pills -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 玩家頁面 (STUDENT PLAYER VIEW) ==================== -->
+    <section id="view-player" class="hidden max-w-2xl mx-auto">
+      <!-- Player Login Card -->
+      <div id="player-login-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="user-plus" class="w-8 h-8 text-white"></i>
+        </div>
+        <div>
+          <h2 class="text-2xl font-black text-white">加入元素賓果教室</h2>
+          <p class="text-sm text-slate-400 mt-1">請輸入你的玩家名稱（例如：座號＋姓名），系統將為你產生專屬 5×5 賓果盤</p>
+        </div>
+        <form id="form-player-login" class="max-w-sm mx-auto space-y-3">
+          <input id="input-player-name" type="text" maxlength="16" required placeholder="請輸入玩家名稱..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-center font-bold text-lg" />
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-extrabold text-base shadow-lg shadow-cyan-500/25 transition-all">
+            進入遊戲並產生賓果盤
+          </button>
+        </form>
+      </div>
+
+      <!-- Active Player Board -->
+      <div id="player-game-card" class="hidden space-y-2.5 sm:space-y-4">
+        <!-- Player Header -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center font-black text-indigo-300">
+              <i data-lucide="user" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">玩家名稱</div>
+              <div id="player-display-name" class="text-base font-extrabold text-white">--</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div class="text-xs text-slate-400">目前連線數</div>
+              <div class="text-lg font-black text-amber-400"><span id="player-lines-count">0</span> / <span id="player-lines-target">1</span> 條</div>
+            </div>
+            <button id="btn-player-reroll" title="重新產生賓果盤（開局前）" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">
+              換一盤
+            </button>
+            <button id="btn-player-logout" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 text-xs font-bold text-slate-300 hover:text-rose-300 border border-slate-700">
+              登出
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Called Element Banner for Player -->
+        <div class="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-cyan-950/90 border border-indigo-500/30 rounded-2xl p-2.5 sm:p-4 flex items-center justify-between gap-3">
+          <div class="flex items-baseline gap-2 min-w-0">
+            <span class="text-[11px] sm:text-xs font-bold text-cyan-400 shrink-0">目前題目</span>
+            <div id="player-current-call" class="text-2xl sm:text-3xl font-black text-white truncate">等待老師開始...</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div id="player-call-hint" class="text-[11px] sm:text-xs px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+              請注意題目
+            </div>
+            <div id="player-timer-text" class="text-[11px] sm:text-xs text-slate-400 mt-1 tabular-nums">倒數：--s</div>
+          </div>
+        </div>
+
+        <!-- 5x5 Bingo Grid -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-2 sm:p-5 shadow-2xl">
+          <div id="player-bingo-grid" class="grid grid-cols-5 gap-1.5 sm:gap-3">
+            <!-- 25 cells -->
+          </div>
+        </div>
+
+        <!-- Player Footer Tip -->
+        <div class="text-center text-xs text-slate-400">
+          看到對應的元素請直接點擊格子標記！連成目標條數後將自動通報教室大電視。
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 教師後台 (TEACHER BACKEND) ==================== -->
+    <section id="view-teacher" class="hidden space-y-5">
+      <!-- Teacher Login Gate -->
+      <div id="teacher-login-card" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <i data-lucide="lock" class="w-8 h-8 text-slate-950"></i>
+        </div>
+        <div>
+          <h2 class="text-2xl font-black text-white">教師後台登入</h2>
+          <p class="text-sm text-slate-400 mt-1">僅限教師登入設定週期表題庫、出題秒數與連線規則</p>
+          <p id="teacher-pin-hint" class="text-xs text-amber-400/90 mt-1.5 font-semibold">預設教師密碼：1234（登入後可修改）</p>
+        </div>
+        <form id="form-teacher-login" class="space-y-3">
+          <input id="input-teacher-pin" type="password" placeholder="請輸入教師密碼..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 text-center font-bold text-lg tracking-widest" />
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/20 transition-all">
+            驗證進入後台
+          </button>
+        </form>
+      </div>
+
+      <!-- Teacher Dashboard -->
+      <div id="teacher-dashboard" class="hidden space-y-5">
+        <!-- Settings Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- 1. Winning Lines -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-amber-400"></i>
+              <span>賓果連線數設定</span>
+            </h3>
+            <p class="text-xs text-slate-400">1條線立即跳出首位贏家；3條/5條線大電視會依序秀出前10名並於首位達成時慶祝。</p>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button data-lines="1" class="btn-lines-opt py-2.5 rounded-xl font-extrabold text-sm border transition-all">1 條線</button>
+              <button data-lines="3" class="btn-lines-opt py-2.5 rounded-xl font-extrabold text-sm border transition-all">3 條線</button>
+              <button data-lines="5" class="btn-lines-opt py-2.5 rounded-xl font-extrabold text-sm border transition-all">5 條線</button>
+            </div>
+          </div>
+
+          <!-- 2. Timer Interval -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="timer" class="w-4 h-4 text-cyan-400"></i>
+              <span>自動出題間隔秒數</span>
+            </h3>
+            <div class="flex flex-wrap gap-2">
+              <button data-sec="3" class="btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all">3秒</button>
+              <button data-sec="5" class="btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all">5秒</button>
+              <button data-sec="10" class="btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all">10秒</button>
+              <button data-sec="15" class="btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all">15秒</button>
+              <button data-sec="20" class="btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all">20秒</button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <label for="input-custom-sec" class="text-xs text-slate-300 shrink-0">自訂秒數：</label>
+              <input id="input-custom-sec" type="number" min="1" max="120" value="5" class="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+              <span class="text-xs text-slate-400">秒</span>
+            </div>
+          </div>
+
+          <!-- 3. Prompt Mode & Classroom Simulator -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i>
+              <span>出題對照與班級設定</span>
+            </h3>
+            <select id="select-cue-mode" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="mixed">混合出題（中文↔英文符號自動反向）</option>
+              <option value="zh_to_sym">電腦出「中文名稱」→ 玩家盤面「英文符號」</option>
+              <option value="sym_to_zh">電腦出「英文符號」→ 玩家盤面「中文名稱」</option>
+            </select>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <label for="input-max-players" class="text-xs text-slate-300">設定玩家總人數（0～35人）：</label>
+              <div class="flex items-center gap-1.5">
+                <input id="input-max-players" type="number" min="0" max="35" value="30" class="w-20 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="text-xs text-slate-400">人</span>
+              </div>
+            </div>
+            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer">
+              <span class="text-xs text-slate-300">AI 同學自動補滿設定人數（真人+電腦）</span>
+              <input id="toggle-ai-fill" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Periodic Table Selector Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="grid-3x3" class="w-5 h-5 text-emerald-400"></i>
+                <span>選擇本局元素題庫（118 元素週期表）</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">點擊「族（直行）」或「週期（橫列）」表頭可整行/整列選取或取消；點擊單一元素可微調。5×5 賓果盤至少需選擇 25 個元素。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="teacher-selected-count" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                已選：36 個元素
+              </span>
+              <button id="btn-preset-20" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">前20元素</button>
+              <button id="btn-preset-36" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">前36元素</button>
+              <button id="btn-select-all" class="px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-xs font-bold text-indigo-200 border border-indigo-500/40">全選118</button>
+              <button id="btn-clear-all" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-xs font-bold text-rose-300 border border-rose-500/40">全部取消選擇</button>
+            </div>
+          </div>
+
+          <!-- Scrollable Periodic Table Container -->
+          <div class="overflow-x-auto pb-2">
+            <div id="periodic-table-container" class="min-w-[880px] space-y-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Save & Navigate Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+            <button id="btn-save-settings" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-400/20 transition-all">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>儲存現在設定</span>
+            </button>
+            <button id="btn-go-tv" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all">
+              <i data-lucide="tv" class="w-4 h-4"></i>
+              <span>前往大電視</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Change Teacher Password Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+                <span>修改教師後台密碼</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">修改後將儲存在本機瀏覽器中，避免學生使用預設密碼進入後台。</p>
+            </div>
+            <form id="form-change-pin" class="flex flex-wrap items-center gap-2">
+              <input id="input-new-pin" type="password" minlength="2" maxlength="20" required placeholder="輸入新密碼" class="w-36 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <input id="input-confirm-pin" type="password" minlength="2" maxlength="20" required placeholder="確認新密碼" class="w-36 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-300 text-xs sm:text-sm font-extrabold border border-amber-500/40 transition-all">
+                更新密碼
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 bg-slate-900/70 py-3 px-4 text-center text-xs text-slate-400">
+    &lt;Designed by 黃鈺心,Gemini Canvas輔助生成&gt;
+  </footer>
+
+  <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
+  <div id="winner-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-xl bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 shadow-2xl text-center animate-pop">
+      <button id="btn-close-winner-modal" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-3">
+        <i data-lucide="crown" class="w-4 h-4"></i>
+        <span id="winner-modal-badge">BINGO! 冠軍誕生</span>
+      </div>
+
+      <h2 id="winner-modal-name" class="text-3xl sm:text-4xl font-black text-white tracking-tight">--</h2>
+      <p id="winner-modal-desc" class="text-sm text-amber-200/90 mt-1 mb-5">率先完成賓果連線條件！</p>
+
+      <!-- Winner's 5x5 Bingo Board Snapshot -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 sm:p-4 max-w-md mx-auto">
+        <div id="winner-modal-board" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <!-- 25 cells -->
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-center gap-3">
+        <button id="btn-winner-new-game" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-400/25 transition-all">
+          關閉並準備下一局
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ELEMENTS = [
+      { z: 1, sym: 'H', zh: '氫', p: 1, g: 1, r: 1, c: 1 },
+      { z: 2, sym: 'He', zh: '氦', p: 1, g: 18, r: 1, c: 18 },
+      { z: 3, sym: 'Li', zh: '鋰', p: 2, g: 1, r: 2, c: 1 },
+      { z: 4, sym: 'Be', zh: '鈹', p: 2, g: 2, r: 2, c: 2 },
+      { z: 5, sym: 'B', zh: '硼', p: 2, g: 13, r: 2, c: 13 },
+      { z: 6, sym: 'C', zh: '碳', p: 2, g: 14, r: 2, c: 14 },
+      { z: 7, sym: 'N', zh: '氮', p: 2, g: 15, r: 2, c: 15 },
+      { z: 8, sym: 'O', zh: '氧', p: 2, g: 16, r: 2, c: 16 },
+      { z: 9, sym: 'F', zh: '氟', p: 2, g: 17, r: 2, c: 17 },
+      { z: 10, sym: 'Ne', zh: '氖', p: 2, g: 18, r: 2, c: 18 },
+      { z: 11, sym: 'Na', zh: '鈉', p: 3, g: 1, r: 3, c: 1 },
+      { z: 12, sym: 'Mg', zh: '鎂', p: 3, g: 2, r: 3, c: 2 },
+      { z: 13, sym: 'Al', zh: '鋁', p: 3, g: 13, r: 3, c: 13 },
+      { z: 14, sym: 'Si', zh: '矽', p: 3, g: 14, r: 3, c: 14 },
+      { z: 15, sym: 'P', zh: '磷', p: 3, g: 15, r: 3, c: 15 },
+      { z: 16, sym: 'S', zh: '硫', p: 3, g: 16, r: 3, c: 16 },
+      { z: 17, sym: 'Cl', zh: '氯', p: 3, g: 17, r: 3, c: 17 },
+      { z: 18, sym: 'Ar', zh: '氬', p: 3, g: 18, r: 3, c: 18 },
+      { z: 19, sym: 'K', zh: '鉀', p: 4, g: 1, r: 4, c: 1 },
+      { z: 20, sym: 'Ca', zh: '鈣', p: 4, g: 2, r: 4, c: 2 },
+      { z: 21, sym: 'Sc', zh: '鈧', p: 4, g: 3, r: 4, c: 3 },
+      { z: 22, sym: 'Ti', zh: '鈦', p: 4, g: 4, r: 4, c: 4 },
+      { z: 23, sym: 'V', zh: '釩', p: 4, g: 5, r: 4, c: 5 },
+      { z: 24, sym: 'Cr', zh: '鉻', p: 4, g: 6, r: 4, c: 6 },
+      { z: 25, sym: 'Mn', zh: '錳', p: 4, g: 7, r: 4, c: 7 },
+      { z: 26, sym: 'Fe', zh: '鐵', p: 4, g: 8, r: 4, c: 8 },
+      { z: 27, sym: 'Co', zh: '鈷', p: 4, g: 9, r: 4, c: 9 },
+      { z: 28, sym: 'Ni', zh: '鎳', p: 4, g: 10, r: 4, c: 10 },
+      { z: 29, sym: 'Cu', zh: '銅', p: 4, g: 11, r: 4, c: 11 },
+      { z: 30, sym: 'Zn', zh: '鋅', p: 4, g: 12, r: 4, c: 12 },
+      { z: 31, sym: 'Ga', zh: '鎵', p: 4, g: 13, r: 4, c: 13 },
+      { z: 32, sym: 'Ge', zh: '鍺', p: 4, g: 14, r: 4, c: 14 },
+      { z: 33, sym: 'As', zh: '砷', p: 4, g: 15, r: 4, c: 15 },
+      { z: 34, sym: 'Se', zh: '硒', p: 4, g: 16, r: 4, c: 16 },
+      { z: 35, sym: 'Br', zh: '溴', p: 4, g: 17, r: 4, c: 17 },
+      { z: 36, sym: 'Kr', zh: '氪', p: 4, g: 18, r: 4, c: 18 },
+      { z: 37, sym: 'Rb', zh: '銣', p: 5, g: 1, r: 5, c: 1 },
+      { z: 38, sym: 'Sr', zh: '鍶', p: 5, g: 2, r: 5, c: 2 },
+      { z: 39, sym: 'Y', zh: '釔', p: 5, g: 3, r: 5, c: 3 },
+      { z: 40, sym: 'Zr', zh: '鋯', p: 5, g: 4, r: 5, c: 4 },
+      { z: 41, sym: 'Nb', zh: '鈮', p: 5, g: 5, r: 5, c: 5 },
+      { z: 42, sym: 'Mo', zh: '鉬', p: 5, g: 6, r: 5, c: 6 },
+      { z: 43, sym: 'Tc', zh: '鎝', p: 5, g: 7, r: 5, c: 7 },
+      { z: 44, sym: 'Ru', zh: '釕', p: 5, g: 8, r: 5, c: 8 },
+      { z: 45, sym: 'Rh', zh: '銠', p: 5, g: 9, r: 5, c: 9 },
+      { z: 46, sym: 'Pd', zh: '鈀', p: 5, g: 10, r: 5, c: 10 },
+      { z: 47, sym: 'Ag', zh: '銀', p: 5, g: 11, r: 5, c: 11 },
+      { z: 48, sym: 'Cd', zh: '鎘', p: 5, g: 12, r: 5, c: 12 },
+      { z: 49, sym: 'In', zh: '銦', p: 5, g: 13, r: 5, c: 13 },
+      { z: 50, sym: 'Sn', zh: '錫', p: 5, g: 14, r: 5, c: 14 },
+      { z: 51, sym: 'Sb', zh: '銻', p: 5, g: 15, r: 5, c: 15 },
+      { z: 52, sym: 'Te', zh: '碲', p: 5, g: 16, r: 5, c: 16 },
+      { z: 53, sym: 'I', zh: '碘', p: 5, g: 17, r: 5, c: 17 },
+      { z: 54, sym: 'Xe', zh: '氙', p: 5, g: 18, r: 5, c: 18 },
+      { z: 55, sym: 'Cs', zh: '銫', p: 6, g: 1, r: 6, c: 1 },
+      { z: 56, sym: 'Ba', zh: '鋇', p: 6, g: 2, r: 6, c: 2 },
+      { z: 57, sym: 'La', zh: '鑭', p: 6, g: 3, r: 8, c: 4 },
+      { z: 58, sym: 'Ce', zh: '鈰', p: 6, g: null, r: 8, c: 5 },
+      { z: 59, sym: 'Pr', zh: '鐠', p: 6, g: null, r: 8, c: 6 },
+      { z: 60, sym: 'Nd', zh: '釹', p: 6, g: null, r: 8, c: 7 },
+      { z: 61, sym: 'Pm', zh: '鉕', p: 6, g: null, r: 8, c: 8 },
+      { z: 62, sym: 'Sm', zh: '釤', p: 6, g: null, r: 8, c: 9 },
+      { z: 63, sym: 'Eu', zh: '銪', p: 6, g: null, r: 8, c: 10 },
+      { z: 64, sym: 'Gd', zh: '釓', p: 6, g: null, r: 8, c: 11 },
+      { z: 65, sym: 'Tb', zh: '鋱', p: 6, g: null, r: 8, c: 12 },
+      { z: 66, sym: 'Dy', zh: '鏑', p: 6, g: null, r: 8, c: 13 },
+      { z: 67, sym: 'Ho', zh: '鈥', p: 6, g: null, r: 8, c: 14 },
+      { z: 68, sym: 'Er', zh: '鉺', p: 6, g: null, r: 8, c: 15 },
+      { z: 69, sym: 'Tm', zh: '銩', p: 6, g: null, r: 8, c: 16 },
+      { z: 70, sym: 'Yb', zh: '鐿', p: 6, g: null, r: 8, c: 17 },
+      { z: 71, sym: 'Lu', zh: '鎦', p: 6, g: null, r: 8, c: 18 },
+      { z: 72, sym: 'Hf', zh: '鉿', p: 6, g: 4, r: 6, c: 4 },
+      { z: 73, sym: 'Ta', zh: '鉭', p: 6, g: 5, r: 6, c: 5 },
+      { z: 74, sym: 'W', zh: '鎢', p: 6, g: 6, r: 6, c: 6 },
+      { z: 75, sym: 'Re', zh: '錸', p: 6, g: 7, r: 6, c: 7 },
+      { z: 76, sym: 'Os', zh: '鋨', p: 6, g: 8, r: 6, c: 8 },
+      { z: 77, sym: 'Ir', zh: '銥', p: 6, g: 9, r: 6, c: 9 },
+      { z: 78, sym: 'Pt', zh: '鉑', p: 6, g: 10, r: 6, c: 10 },
+      { z: 79, sym: 'Au', zh: '金', p: 6, g: 11, r: 6, c: 11 },
+      { z: 80, sym: 'Hg', zh: '汞', p: 6, g: 12, r: 6, c: 12 },
+      { z: 81, sym: 'Tl', zh: '鉈', p: 6, g: 13, r: 6, c: 13 },
+      { z: 82, sym: 'Pb', zh: '鉛', p: 6, g: 14, r: 6, c: 14 },
+      { z: 83, sym: 'Bi', zh: '鉍', p: 6, g: 15, r: 6, c: 15 },
+      { z: 84, sym: 'Po', zh: '釙', p: 6, g: 16, r: 6, c: 16 },
+      { z: 85, sym: 'At', zh: '砈', p: 6, g: 17, r: 6, c: 17 },
+      { z: 86, sym: 'Rn', zh: '氡', p: 6, g: 18, r: 6, c: 18 },
+      { z: 87, sym: 'Fr', zh: '鍅', p: 7, g: 1, r: 7, c: 1 },
+      { z: 88, sym: 'Ra', zh: '鐳', p: 7, g: 2, r: 7, c: 2 },
+      { z: 89, sym: 'Ac', zh: '錒', p: 7, g: 3, r: 9, c: 4 },
+      { z: 90, sym: 'Th', zh: '釷', p: 7, g: null, r: 9, c: 5 },
+      { z: 91, sym: 'Pa', zh: '鏷', p: 7, g: null, r: 9, c: 6 },
+      { z: 92, sym: 'U', zh: '鈾', p: 7, g: null, r: 9, c: 7 },
+      { z: 93, sym: 'Np', zh: '錼', p: 7, g: null, r: 9, c: 8 },
+      { z: 94, sym: 'Pu', zh: '鈽', p: 7, g: null, r: 9, c: 9 },
+      { z: 95, sym: 'Am', zh: '鋂', p: 7, g: null, r: 9, c: 10 },
+      { z: 96, sym: 'Cm', zh: '鋦', p: 7, g: null, r: 9, c: 11 },
+      { z: 97, sym: 'Bk', zh: '鉳', p: 7, g: null, r: 9, c: 12 },
+      { z: 98, sym: 'Cf', zh: '鉲', p: 7, g: null, r: 9, c: 13 },
+      { z: 99, sym: 'Es', zh: '鑀', p: 7, g: null, r: 9, c: 14 },
+      { z: 100, sym: 'Fm', zh: '鐨', p: 7, g: null, r: 9, c: 15 },
+      { z: 101, sym: 'Md', zh: '鍆', p: 7, g: null, r: 9, c: 16 },
+      { z: 102, sym: 'No', zh: '鍩', p: 7, g: null, r: 9, c: 17 },
+      { z: 103, sym: 'Lr', zh: '鐒', p: 7, g: null, r: 9, c: 18 },
+      { z: 104, sym: 'Rf', zh: '鑪', p: 7, g: 4, r: 7, c: 4 },
+      { z: 105, sym: 'Db', zh: '𨧀', p: 7, g: 5, r: 7, c: 5 },
+      { z: 106, sym: 'Sg', zh: '𨭎', p: 7, g: 6, r: 7, c: 6 },
+      { z: 107, sym: 'Bh', zh: '𨨏', p: 7, g: 7, r: 7, c: 7 },
+      { z: 108, sym: 'Hs', zh: '𨭆', p: 7, g: 8, r: 7, c: 8 },
+      { z: 109, sym: 'Mt', zh: '䥑', p: 7, g: 9, r: 7, c: 9 },
+      { z: 110, sym: 'Ds', zh: '鐽', p: 7, g: 10, r: 7, c: 10 },
+      { z: 111, sym: 'Rg', zh: '錀', p: 7, g: 11, r: 7, c: 11 },
+      { z: 112, sym: 'Cn', zh: '鎶', p: 7, g: 12, r: 7, c: 12 },
+      { z: 113, sym: 'Nh', zh: '鉨', p: 7, g: 13, r: 7, c: 13 },
+      { z: 114, sym: 'Fl', zh: '鈇', p: 7, g: 14, r: 7, c: 14 },
+      { z: 115, sym: 'Mc', zh: '鏌', p: 7, g: 15, r: 7, c: 15 },
+      { z: 116, sym: 'Lv', zh: '鉝', p: 7, g: 16, r: 7, c: 16 },
+      { z: 117, sym: 'Ts', zh: '鿬', p: 7, g: 17, r: 7, c: 17 },
+      { z: 118, sym: 'Og', zh: '鿫', p: 7, g: 18, r: 7, c: 18 }
+    ];
+
+    const BINGO_LINES = [
+      [0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19], [20, 21, 22, 23, 24],
+      [0, 5, 10, 15, 20], [1, 6, 11, 16, 21], [2, 7, 12, 17, 22], [3, 8, 13, 18, 23], [4, 9, 14, 19, 24],
+      [0, 6, 12, 18, 24], [4, 8, 12, 16, 20]
+    ];
+
+    const AI_NAMES = [
+      '01號 陳冠宇', '02號 林雅婷', '03號 黃柏翰', '04號 張家豪', '05號 李宜蓁',
+      '06號 王品妍', '07號 吳宗翰', '08號 劉怡君', '09號 蔡承恩', '10號 楊舒涵',
+      '11號 許家瑜', '12號 鄭宇軒', '13號 謝佳穎', '14號 郭子軒', '15號 洪詩涵',
+      '16號 曾冠霖', '17號 邱彥廷', '18號 廖心瑜', '19號 周俊宏', '20號 徐若瑄',
+      '21號 孫浩宇', '22號 朱珮琪', '23號 彭子晴', '24號 呂柏叡', '25號 蘇郁婷',
+      '26號 盧建宏', '27號 蔣思穎', '28號 葉庭瑋', '29號 潘韋伶', '30號 鍾明哲',
+      '31號 何俊逸', '32號 戴欣怡', '33號 傅柏翔', '34號 柯佳琪', '35號 范姜宇'
+    ];
+
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freq, duration = 0.12, type = 'sine', vol = 0.14, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      playCall() {
+        this.playTone(587.33, 0.12, 'triangle', 0.16, 0);
+        this.playTone(880, 0.22, 'triangle', 0.18, 0.08);
+      },
+      playMark() {
+        this.playTone(523.25, 0.08, 'sine', 0.14, 0);
+        this.playTone(659.25, 0.12, 'sine', 0.15, 0.06);
+      },
+      playError() {
+        this.playTone(220, 0.14, 'sawtooth', 0.08, 0);
+      },
+      playLine() {
+        this.playTone(523.25, 0.12, 'triangle', 0.16, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.16, 0.09);
+        this.playTone(783.99, 0.22, 'triangle', 0.18, 0.18);
+      },
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const delays = [0, 0.11, 0.22, 0.34, 0.52, 0.66];
+        const durs = [0.12, 0.12, 0.12, 0.2, 0.12, 0.5];
+        notes.forEach((f, i) => this.playTone(f, durs[i], 'triangle', 0.22, delays[i]));
+      }
+    };
+
+    const TAB_ID = 'tab_' + Math.random().toString(36).slice(2, 9);
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('element_bingo_classroom_v1') : null;
+
+    const state = {
+      view: 'tv',
+      teacherAuthed: false,
+      teacherPin: '1234',
+      selectedZ: new Set(ELEMENTS.slice(0, 36).map(e => e.z)),
+      targetLines: 1,
+      intervalSec: 5,
+      cueMode: 'mixed',
+      maxPlayers: 30,
+      aiFill30: true,
+
+      gameStatus: 'idle',
+      roundId: 1,
+      cueMap: {},
+      deck: [],
+      calledZ: [],
+      calledSet: new Set(),
+      countdownRemaining: 5,
+      players: [],
+      bingoSequenceCounter: 0,
+      winnerId: null,
+
+      localPlayerName: '',
+      localPlayerId: null,
+      totalLogins: 1
+    };
+
+    let tickTimer = null;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 border-cyan-500/40 text-cyan-200',
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md animate-pop ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function getElementByZ(z) {
+      return ELEMENTS.find(e => e.z === z);
+    }
+
+    function countBingoLines(boardZ, markedSet) {
+      let count = 0;
+      const winningCells = new Set();
+      for (const line of BINGO_LINES) {
+        if (line.every(idx => markedSet.has(boardZ[idx]))) {
+          count++;
+          line.forEach(idx => winningCells.add(idx));
+        }
+      }
+      return { count, winningCells };
+    }
+
+    function createBoardFromPool() {
+      const pool = Array.from(state.selectedZ);
+      return shuffle(pool).slice(0, 25);
+    }
+
+    function buildCueMap() {
+      const map = {};
+      for (const z of state.selectedZ) {
+        if (state.cueMode === 'zh_to_sym') map[z] = 'zh';
+        else if (state.cueMode === 'sym_to_zh') map[z] = 'sym';
+        else map[z] = Math.random() < 0.5 ? 'zh' : 'sym';
+      }
+      return map;
+    }
+
+    function resetRound(keepRealPlayers = true) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+
+      if (state.selectedZ.size < 25) {
+        showToast('題庫至少需要 25 個元素才能組成 5×5 賓果盤！', 'error');
+        return;
+      }
+
+      state.roundId++;
+      state.gameStatus = 'idle';
+      state.cueMap = buildCueMap();
+      state.deck = shuffle(Array.from(state.selectedZ));
+      state.calledZ = [];
+      state.calledSet = new Set();
+      state.countdownRemaining = state.intervalSec;
+      state.bingoSequenceCounter = 0;
+      state.winnerId = null;
+
+      const maxP = Math.max(0, Math.min(35, Number(state.maxPlayers) || 0));
+      const realPlayers = keepRealPlayers
+        ? state.players.filter(p => !p.isAI).slice(0, maxP).map(p => ({
+            ...p,
+            boardZ: createBoardFromPool(),
+            marked: new Set(),
+            linesCount: 0,
+            firstBingoSeq: null,
+            targetReachedAt: null
+          }))
+        : [];
+
+      const nextPlayers = [...realPlayers];
+      if (state.aiFill30) {
+        let aiIdx = 0;
+        while (nextPlayers.length < maxP && aiIdx < AI_NAMES.length) {
+          const aiName = AI_NAMES[aiIdx++];
+          if (!nextPlayers.some(p => p.name === aiName)) {
+            nextPlayers.push({
+              id: 'ai_' + aiIdx,
+              name: aiName,
+              isAI: true,
+              boardZ: createBoardFromPool(),
+              marked: new Set(),
+              linesCount: 0,
+              firstBingoSeq: null,
+              targetReachedAt: null
+            });
+          }
+        }
+      }
+      state.players = nextPlayers;
+
+      document.getElementById('winner-modal').classList.add('hidden');
+      broadcastState();
+      renderAll();
+    }
+
+    function startGame() {
+      if (state.selectedZ.size < 25) {
+        showToast('請先至教師後台選擇至少 25 個元素！', 'error');
+        return;
+      }
+      SoundFX.init();
+      if (state.gameStatus === 'finished') {
+        resetRound(true);
+      }
+      if (state.gameStatus === 'idle') {
+        state.gameStatus = 'running';
+        callNextElement();
+      } else if (state.gameStatus === 'paused') {
+        state.gameStatus = 'running';
+      }
+      startTimerLoop();
+      broadcastState();
+      renderAll();
+    }
+
+    function pauseGame() {
+      if (state.gameStatus !== 'running') return;
+      state.gameStatus = 'paused';
+      clearInterval(tickTimer);
+      tickTimer = null;
+      broadcastState();
+      renderAll();
+    }
+
+    function startTimerLoop() {
+      clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (state.gameStatus !== 'running') return;
+        state.countdownRemaining = Math.max(0, +(state.countdownRemaining - 0.1).toFixed(1));
+        if (state.countdownRemaining <= 0) {
+          callNextElement();
+        } else {
+          updateCountdownUI();
+        }
+      }, 100);
+    }
+
+    function callNextElement() {
+      if (state.gameStatus === 'finished') return;
+      if (state.calledZ.length >= state.deck.length) {
+        state.gameStatus = 'finished';
+        clearInterval(tickTimer);
+        showToast('題庫所有元素已全部出完！', 'info');
+        broadcastState();
+        renderAll();
+        return;
+      }
+
+      const nextZ = state.deck[state.calledZ.length];
+      state.calledZ.unshift(nextZ);
+      state.calledSet.add(nextZ);
+      state.countdownRemaining = state.intervalSec;
+
+      SoundFX.playCall();
+      scheduleAICheck(nextZ);
+      broadcastState();
+      renderAll();
+    }
+
+    function scheduleAICheck(calledZ) {
+      const roundSnapshot = state.roundId;
+      state.players.forEach(p => {
+        if (!p.isAI) return;
+        if (!p.boardZ.includes(calledZ)) return;
+        const delay = 450 + Math.random() * 1400;
+        setTimeout(() => {
+          if (state.roundId !== roundSnapshot || state.gameStatus !== 'running') return;
+          markElementForPlayer(p.id, calledZ, true);
+        }, delay);
+      });
+    }
+
+    function markElementForPlayer(playerId, z, isSilentAI = false) {
+      if (state.gameStatus === 'finished') return;
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      if (!state.calledSet.has(z)) return;
+      if (player.marked.has(z)) return;
+
+      player.marked.add(z);
+      const prevLines = player.linesCount;
+      const { count } = countBingoLines(player.boardZ, player.marked);
+      player.linesCount = count;
+
+      if (count > 0 && player.firstBingoSeq === null) {
+        state.bingoSequenceCounter++;
+        player.firstBingoSeq = state.bingoSequenceCounter;
+      }
+
+      if (!isSilentAI) {
+        if (count > prevLines) SoundFX.playLine();
+        else SoundFX.playMark();
+      }
+
+      if (count >= state.targetLines && state.winnerId === null) {
+        player.targetReachedAt = Date.now();
+        state.winnerId = player.id;
+        state.gameStatus = 'finished';
+        clearInterval(tickTimer);
+        tickTimer = null;
+        triggerWinnerCelebration(player);
+      }
+
+      broadcastState();
+      renderAll();
+    }
+
+    function triggerWinnerCelebration(winner) {
+      SoundFX.playVictory();
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 110, spread: 80, origin: { y: 0.55 } });
+        setTimeout(() => confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0.1, y: 0.6 } }), 250);
+        setTimeout(() => confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 0.9, y: 0.6 } }), 400);
+      }
+
+      document.getElementById('winner-modal-badge').textContent = `BINGO! ${state.targetLines} 條線冠軍誕生`;
+      document.getElementById('winner-modal-name').textContent = winner.name;
+      document.getElementById('winner-modal-desc').textContent = `恭喜 ${winner.name} 率先完成 ${state.targetLines} 條連線（共 ${winner.linesCount} 條線）！`;
+
+      const { winningCells } = countBingoLines(winner.boardZ, winner.marked);
+      const boardEl = document.getElementById('winner-modal-board');
+      boardEl.innerHTML = '';
+      winner.boardZ.forEach((z, idx) => {
+        const el = getElementByZ(z);
+        const cue = state.cueMap[z] || 'zh';
+        const displayStr = cue === 'zh' ? el.sym : el.zh;
+        const isMarked = winner.marked.has(z);
+        const isWinCell = winningCells.has(idx);
+
+        const cell = document.createElement('div');
+        cell.className = `aspect-square rounded-xl flex flex-col items-center justify-center p-1 border text-center ${
+          isWinCell
+            ? 'bg-amber-400 text-slate-950 border-amber-200 font-black winning-cell'
+            : isMarked
+              ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400/60 font-bold'
+              : 'bg-slate-900 text-slate-500 border-slate-800'
+        }`;
+        cell.innerHTML = `<span class="text-sm sm:text-base leading-tight">${displayStr}</span><span class="text-[10px] opacity-70">${el.z}</span>`;
+        boardEl.appendChild(cell);
+      });
+
+      document.getElementById('winner-modal').classList.remove('hidden');
+    }
+
+    function broadcastState() {
+      if (!channel) return;
+      try {
+        channel.postMessage({
+          sender: TAB_ID,
+          type: 'STATE_SYNC',
+          payload: {
+            selectedZ: Array.from(state.selectedZ),
+            targetLines: state.targetLines,
+            intervalSec: state.intervalSec,
+            cueMode: state.cueMode,
+            maxPlayers: state.maxPlayers,
+            aiFill30: state.aiFill30,
+            gameStatus: state.gameStatus,
+            roundId: state.roundId,
+            cueMap: state.cueMap,
+            deck: state.deck,
+            calledZ: state.calledZ,
+            countdownRemaining: state.countdownRemaining,
+            bingoSequenceCounter: state.bingoSequenceCounter,
+            winnerId: state.winnerId,
+            totalLogins: state.totalLogins,
+            players: state.players.map(p => ({
+              ...p,
+              marked: Array.from(p.marked)
+            }))
+          }
+        });
+      } catch (e) {}
+    }
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.sender === TAB_ID) return;
+        if (msg.type === 'STATE_SYNC') {
+          const d = msg.payload;
+          state.selectedZ = new Set(d.selectedZ);
+          state.targetLines = d.targetLines;
+          state.intervalSec = d.intervalSec;
+          state.cueMode = d.cueMode;
+          if (typeof d.maxPlayers === 'number') state.maxPlayers = d.maxPlayers;
+          state.aiFill30 = d.aiFill30;
+          const prevWinner = state.winnerId;
+          state.gameStatus = d.gameStatus;
+          state.roundId = d.roundId;
+          state.cueMap = d.cueMap;
+          state.deck = d.deck;
+          state.calledZ = d.calledZ;
+          state.calledSet = new Set(d.calledZ);
+          state.countdownRemaining = d.countdownRemaining;
+          state.bingoSequenceCounter = d.bingoSequenceCounter;
+          state.winnerId = d.winnerId;
+          if (typeof d.totalLogins === 'number' && d.totalLogins > state.totalLogins) {
+            state.totalLogins = d.totalLogins;
+            try { localStorage.setItem('element_bingo_total_logins', String(state.totalLogins)); } catch (err) {}
+          }
+          state.players = d.players.map(p => ({ ...p, marked: new Set(p.marked) }));
+
+          if (prevWinner === null && state.winnerId !== null) {
+            const w = state.players.find(p => p.id === state.winnerId);
+            if (w) triggerWinnerCelebration(w);
+          }
+          renderAll();
+        } else if (msg.type === 'PLAYER_JOIN') {
+          joinOrUpdateRealPlayer(msg.payload.id, msg.payload.name, msg.payload.boardZ, false);
+        } else if (msg.type === 'PLAYER_MARK') {
+          markElementForPlayer(msg.payload.playerId, msg.payload.z, false);
+        }
+      };
+    }
+
+    function joinOrUpdateRealPlayer(id, name, boardZ = null, emit = true) {
+      let existing = state.players.find(p => p.id === id);
+      if (!existing) {
+        const maxP = Math.max(0, Math.min(35, Number(state.maxPlayers) || 0));
+        if (maxP === 0) {
+          showToast('教師目前設定登入玩家人數為 0 人', 'warn');
+          return null;
+        }
+        if (state.players.length >= maxP) {
+          const aiIdx = state.players.findIndex(p => p.isAI);
+          if (aiIdx !== -1) {
+            state.players.splice(aiIdx, 1);
+          } else {
+            showToast(`已達教師設定人數上限（${maxP} 人）`, 'warn');
+            return null;
+          }
+        }
+        const validBoard = (boardZ && boardZ.length === 25 && boardZ.every(z => state.selectedZ.has(z)))
+          ? boardZ
+          : createBoardFromPool();
+        existing = {
+          id,
+          name,
+          isAI: false,
+          boardZ: validBoard,
+          marked: new Set(),
+          linesCount: 0,
+          firstBingoSeq: null,
+          targetReachedAt: null
+        };
+        state.players.unshift(existing);
+      } else {
+        existing.name = name;
+        if (boardZ && boardZ.length === 25 && boardZ.every(z => state.selectedZ.has(z))) {
+          existing.boardZ = boardZ;
+        } else if (!existing.boardZ.every(z => state.selectedZ.has(z))) {
+          existing.boardZ = createBoardFromPool();
+        }
+      }
+      if (emit && channel) {
+        channel.postMessage({
+          sender: TAB_ID,
+          type: 'PLAYER_JOIN',
+          payload: { id: existing.id, name: existing.name, boardZ: existing.boardZ }
+        });
+      }
+      broadcastState();
+      renderAll();
+      return existing;
+    }
+
+    function switchView(viewName) {
+      state.view = viewName;
+      ['tv', 'player', 'teacher'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const tab = document.getElementById(`nav-${v}`);
+        if (v === viewName) {
+          tab.className = 'nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        } else {
+          tab.className = 'nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+        }
+      });
+      renderAll();
+    }
+
+    function updateCountdownUI() {
+      const pct = state.intervalSec > 0 ? Math.max(0, Math.min(100, (state.countdownRemaining / state.intervalSec) * 100)) : 0;
+      const numEl = document.getElementById('tv-countdown-num');
+      const barEl = document.getElementById('tv-countdown-bar');
+      const pTimer = document.getElementById('player-timer-text');
+      if (numEl) numEl.textContent = state.gameStatus === 'running' ? `${Math.ceil(state.countdownRemaining)}s` : '--s';
+      if (barEl) barEl.style.width = state.gameStatus === 'running' ? `${pct}%` : '0%';
+      if (pTimer) pTimer.textContent = state.gameStatus === 'running' ? `倒數：${Math.ceil(state.countdownRemaining)}s` : '倒數：--s';
+    }
+
+    function renderTV() {
+      const statusBadge = document.getElementById('tv-status-badge');
+      const statusMap = {
+        idle: ['bg-amber-500/20 text-amber-300 border-amber-500/30', 'bg-amber-400', '待機準備中'],
+        running: ['bg-emerald-500/20 text-emerald-300 border-emerald-500/30', 'bg-emerald-400 animate-ping', '遊戲進行中'],
+        paused: ['bg-orange-500/20 text-orange-300 border-orange-500/30', 'bg-orange-400', '已暫停'],
+        finished: ['bg-indigo-500/20 text-indigo-300 border-indigo-500/30', 'bg-indigo-400', '本局已結束']
+      };
+      const [cls, dotCls, label] = statusMap[state.gameStatus];
+      statusBadge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${cls}`;
+      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${dotCls}"></span>${label}`;
+
+      document.getElementById('tv-target-badge').textContent = `目標：${state.targetLines} 條線`;
+      document.getElementById('tv-interval-badge').textContent = `出題間隔：${state.intervalSec} 秒`;
+      document.getElementById('tv-pool-badge').textContent = `題庫：${state.selectedZ.size} 個元素`;
+      document.getElementById('tv-player-count-badge').textContent = `在線玩家：${state.players.length} / ${state.maxPlayers} 人`;
+
+      const btnStart = document.getElementById('btn-tv-start');
+      const btnPause = document.getElementById('btn-tv-pause');
+      const btnNext = document.getElementById('btn-tv-next');
+      if (state.gameStatus === 'running') {
+        btnStart.classList.add('hidden');
+        btnPause.classList.remove('hidden');
+        btnNext.disabled = false;
+      } else {
+        btnStart.classList.remove('hidden');
+        btnPause.classList.add('hidden');
+        btnStart.querySelector('span').textContent = state.gameStatus === 'paused' ? '繼續遊戲' : (state.gameStatus === 'finished' ? '再開新局' : '開始遊戲');
+        btnNext.disabled = state.gameStatus !== 'paused';
+      }
+
+      document.getElementById('tv-round-counter').textContent = `第 ${state.calledZ.length} / ${state.deck.length} 題`;
+      const cueBadge = document.getElementById('tv-cue-type-badge');
+      const heroBox = document.getElementById('tv-current-element-box');
+
+      if (state.calledZ.length === 0) {
+        cueBadge.textContent = '等待開始';
+        heroBox.innerHTML = `<div class="text-slate-400 text-base sm:text-lg font-semibold">點擊「開始遊戲」出第一道元素題目</div>`;
+      } else {
+        const curZ = state.calledZ[0];
+        const el = getElementByZ(curZ);
+        const cue = state.cueMap[curZ] || 'zh';
+        if (cue === 'zh') {
+          cueBadge.textContent = '題目：中文名稱 → 盤面找英文符號';
+          heroBox.innerHTML = `
+            <div class="animate-pop">
+              <div class="text-xs font-bold text-slate-400 mb-1">原子序 ${el.z}</div>
+              <div class="text-7xl sm:text-8xl font-black text-white drop-shadow-lg">${el.zh}</div>
+            </div>`;
+        } else {
+          cueBadge.textContent = '題目：英文符號 → 盤面找中文名稱';
+          heroBox.innerHTML = `
+            <div class="animate-pop">
+              <div class="text-xs font-bold text-slate-400 mb-1">原子序 ${el.z}</div>
+              <div class="text-7xl sm:text-8xl font-black text-cyan-300 tracking-tight drop-shadow-lg">${el.sym}</div>
+            </div>`;
+        }
+      }
+
+      updateCountdownUI();
+
+      document.getElementById('tv-history-count').textContent = `${state.calledZ.length} 個`;
+      const histEl = document.getElementById('tv-history-list');
+      if (state.calledZ.length === 0) {
+        histEl.innerHTML = `<span class="text-xs text-slate-500">尚未出題</span>`;
+      } else {
+        histEl.innerHTML = state.calledZ.map((z, i) => {
+          const el = getElementByZ(z);
+          const cue = state.cueMap[z] || 'zh';
+          const text = cue === 'zh' ? el.zh : el.sym;
+          return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${i === 0 ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">${text}</span>`;
+        }).join('');
+      }
+
+      const boardTitle = document.getElementById('tv-board-title');
+      const boardSub = document.getElementById('tv-board-subtitle');
+      if (state.targetLines === 1) {
+        boardTitle.innerHTML = `<i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i><span>即時領先榜（先連 1 條線勝）</span>`;
+        boardSub.textContent = '首位連線即跳出慶祝畫面';
+      } else {
+        boardTitle.innerHTML = `<i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i><span>率先賓果前 10 名排行榜</span>`;
+        boardSub.textContent = `目標 ${state.targetLines} 條線・依達成順序排列`;
+      }
+
+      const sorted = [...state.players].sort((a, b) => {
+        if (b.linesCount !== a.linesCount) return b.linesCount - a.linesCount;
+        if (a.firstBingoSeq !== null && b.firstBingoSeq !== null) return a.firstBingoSeq - b.firstBingoSeq;
+        if (a.firstBingoSeq !== null) return -1;
+        if (b.firstBingoSeq !== null) return 1;
+        return b.marked.size - a.marked.size;
+      });
+
+      const top10 = sorted.slice(0, 10);
+      const top10El = document.getElementById('tv-top10-container');
+      top10El.innerHTML = top10.map((p, idx) => {
+        const isWinner = p.id === state.winnerId;
+        const pct = Math.min(100, Math.round((p.linesCount / state.targetLines) * 100));
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${
+            isWinner ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950/70 border-slate-800 text-slate-200'
+          }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
+                idx === 0 ? 'bg-amber-400 text-slate-950' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-800 text-slate-400'
+              }">${idx + 1}</span>
+              <span class="text-xs sm:text-sm font-bold truncate">${p.name}</span>
+              ${!p.isAI ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">真人</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden hidden sm:block">
+                <div class="h-full bg-gradient-to-r from-cyan-400 to-amber-400" style="width:${pct}%"></div>
+              </div>
+              <span class="text-xs font-black tabular-nums ${p.linesCount > 0 ? 'text-amber-400' : 'text-slate-400'}">
+                ${p.linesCount} / ${state.targetLines} 線
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const all30El = document.getElementById('tv-all30-grid');
+      all30El.innerHTML = state.players.map(p => {
+        const hasLine = p.linesCount > 0;
+        return `
+          <div title="${p.name} (${p.linesCount}條線)" class="px-1.5 py-1 rounded-lg border text-center truncate text-[10px] font-bold ${
+            p.id === state.winnerId
+              ? 'bg-amber-400 text-slate-950 border-amber-200'
+              : hasLine
+                ? 'bg-indigo-600/30 border-indigo-400/50 text-indigo-200'
+                : !p.isAI
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
+          }">
+            ${p.name.replace(/^\d+號\s*/, '')} (${p.linesCount})
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlayer() {
+      const loginCard = document.getElementById('player-login-card');
+      const gameCard = document.getElementById('player-game-card');
+      const player = state.players.find(p => p.id === state.localPlayerId);
+
+      if (!player) {
+        loginCard.classList.remove('hidden');
+        gameCard.classList.add('hidden');
+        return;
+      }
+
+      loginCard.classList.add('hidden');
+      gameCard.classList.remove('hidden');
+
+      document.getElementById('player-display-name').textContent = player.name;
+      document.getElementById('player-lines-count').textContent = player.linesCount;
+      document.getElementById('player-lines-target').textContent = state.targetLines;
+
+      const callEl = document.getElementById('player-current-call');
+      const hintEl = document.getElementById('player-call-hint');
+      if (state.calledZ.length === 0) {
+        callEl.textContent = state.gameStatus === 'idle' ? '等待老師開始遊戲...' : '準備出題...';
+        hintEl.textContent = '請注意螢幕題目';
+      } else {
+        const curZ = state.calledZ[0];
+        const el = getElementByZ(curZ);
+        const cue = state.cueMap[curZ] || 'zh';
+        if (cue === 'zh') {
+          callEl.textContent = el.zh;
+          hintEl.textContent = '找英文符號';
+        } else {
+          callEl.textContent = el.sym;
+          hintEl.textContent = '找中文名稱';
+        }
+      }
+      updateCountdownUI();
+
+      const { winningCells } = countBingoLines(player.boardZ, player.marked);
+      const gridEl = document.getElementById('player-bingo-grid');
+      gridEl.innerHTML = '';
+
+      player.boardZ.forEach((z, idx) => {
+        const el = getElementByZ(z);
+        const cue = state.cueMap[z] || 'zh';
+        const displayStr = cue === 'zh' ? el.sym : el.zh;
+        const isMarked = player.marked.has(z);
+        const isWinCell = winningCells.has(idx);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `bingo-cell aspect-square rounded-2xl border-2 flex flex-col items-center justify-center p-1 shadow-md ${
+          isWinCell
+            ? 'bg-amber-400 border-amber-200 text-slate-950 font-black winning-cell'
+            : isMarked
+              ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-extrabold'
+              : 'bg-slate-800/90 hover:bg-slate-700/90 border-slate-700 text-white font-bold'
+        }`;
+        btn.innerHTML = `
+          <span class="text-lg sm:text-2xl leading-none">${displayStr}</span>
+          <span class="text-[10px] mt-1 opacity-60">${isMarked ? '✓ 已標記' : (cue === 'zh' ? '符號' : '中文')}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (state.gameStatus === 'idle') {
+            showToast('遊戲尚未開始喔！', 'warn');
+            return;
+          }
+          if (state.gameStatus === 'finished') {
+            showToast('本局已結束！', 'info');
+            return;
+          }
+          if (player.marked.has(z)) return;
+          if (!state.calledSet.has(z)) {
+            SoundFX.playError();
+            btn.classList.add('animate-shake');
+            setTimeout(() => btn.classList.remove('animate-shake'), 360);
+            showToast('這個元素還沒出題喔！', 'warn');
+            return;
+          }
+          markElementForPlayer(player.id, z, false);
+          if (channel) {
+            channel.postMessage({
+              sender: TAB_ID,
+              type: 'PLAYER_MARK',
+              payload: { playerId: player.id, z }
+            });
+          }
+        });
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function renderTeacher() {
+      const loginCard = document.getElementById('teacher-login-card');
+      const dashCard = document.getElementById('teacher-dashboard');
+      const hintEl = document.getElementById('teacher-pin-hint');
+      if (hintEl) {
+        hintEl.textContent = state.teacherPin === '1234'
+          ? '預設教師密碼：1234（登入後可修改）'
+          : '請輸入教師自訂密碼';
+      }
+      if (!state.teacherAuthed) {
+        loginCard.classList.remove('hidden');
+        dashCard.classList.add('hidden');
+        return;
+      }
+      loginCard.classList.add('hidden');
+      dashCard.classList.remove('hidden');
+
+      document.querySelectorAll('.btn-lines-opt').forEach(btn => {
+        const val = Number(btn.dataset.lines);
+        const active = state.targetLines === val;
+        btn.className = `btn-lines-opt py-2.5 rounded-xl font-extrabold text-sm border transition-all ${
+          active ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-400/20' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'
+        }`;
+      });
+
+      document.querySelectorAll('.btn-sec-opt').forEach(btn => {
+        const val = Number(btn.dataset.sec);
+        const active = state.intervalSec === val;
+        btn.className = `btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+          active ? 'bg-cyan-400 text-slate-950 border-cyan-300' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'
+        }`;
+      });
+      document.getElementById('input-custom-sec').value = state.intervalSec;
+      document.getElementById('select-cue-mode').value = state.cueMode;
+      document.getElementById('input-max-players').value = state.maxPlayers;
+      document.getElementById('toggle-ai-fill').checked = state.aiFill30;
+
+      const cntEl = document.getElementById('teacher-selected-count');
+      const cnt = state.selectedZ.size;
+      cntEl.textContent = `已選：${cnt} 個元素${cnt < 25 ? '（至少需25個）' : ''}`;
+      cntEl.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold border ${
+        cnt < 25 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+      }`;
+
+      renderPeriodicTable();
+    }
+
+    function renderPeriodicTable() {
+      const container = document.getElementById('periodic-table-container');
+      container.innerHTML = '';
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'ptable-grid items-center';
+      const corner = document.createElement('div');
+      corner.className = 'text-[10px] font-bold text-slate-500 text-center';
+      corner.textContent = '週期 \\ 族';
+      headerRow.appendChild(corner);
+
+      for (let g = 1; g <= 18; g++) {
+        const gEls = ELEMENTS.filter(e => e.g === g);
+        const allSelected = gEls.length > 0 && gEls.every(e => state.selectedZ.has(e.z));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-1 rounded-md text-[10px] font-extrabold border transition-all ${
+          allSelected ? 'bg-cyan-500 text-slate-950 border-cyan-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+        }`;
+        btn.textContent = `${g}族`;
+        btn.title = `點擊切換第 ${g} 族（整行）`;
+        btn.addEventListener('click', () => {
+          if (allSelected) gEls.forEach(e => state.selectedZ.delete(e.z));
+          else gEls.forEach(e => state.selectedZ.add(e.z));
+          renderTeacher();
+        });
+        headerRow.appendChild(btn);
+      }
+      container.appendChild(headerRow);
+
+      const rowLabels = {
+        1: '第1週期', 2: '第2週期', 3: '第3週期', 4: '第4週期',
+        5: '第5週期', 6: '第6週期', 7: '第7週期', 8: '鑭系', 9: '錒系'
+      };
+
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(r => {
+        if (r === 8) {
+          const spacer = document.createElement('div');
+          spacer.className = 'h-2';
+          container.appendChild(spacer);
+        }
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'ptable-grid items-stretch';
+
+        const rEls = ELEMENTS.filter(e => e.r === r);
+        const allRowSelected = rEls.length > 0 && rEls.every(e => state.selectedZ.has(e.z));
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = `px-1 rounded-md text-[10px] font-extrabold border transition-all ${
+          allRowSelected ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+        }`;
+        rBtn.textContent = rowLabels[r];
+        rBtn.title = `點擊切換 ${rowLabels[r]}（整列）`;
+        rBtn.addEventListener('click', () => {
+          if (allRowSelected) rEls.forEach(e => state.selectedZ.delete(e.z));
+          else rEls.forEach(e => state.selectedZ.add(e.z));
+          renderTeacher();
+        });
+        rowDiv.appendChild(rBtn);
+
+        for (let c = 1; c <= 18; c++) {
+          const el = ELEMENTS.find(e => e.r === r && e.c === c);
+          if (!el) {
+            const empty = document.createElement('div');
+            if ((r === 6 || r === 7) && c === 3) {
+              empty.className = 'rounded-md border border-dashed border-slate-700/60 flex items-center justify-center text-[9px] text-slate-500 font-bold';
+              empty.textContent = r === 6 ? '57-71' : '89-103';
+            }
+            rowDiv.appendChild(empty);
+            continue;
+          }
+          const selected = state.selectedZ.has(el.z);
+          const cellBtn = document.createElement('button');
+          cellBtn.type = 'button';
+          cellBtn.className = `rounded-lg p-1 border flex flex-col items-center justify-center transition-all ${
+            selected
+              ? 'bg-emerald-500/25 border-emerald-400 text-white shadow-sm shadow-emerald-500/20'
+              : 'bg-slate-950/70 hover:bg-slate-800 border-slate-800 text-slate-500'
+          }`;
+          cellBtn.innerHTML = `
+            <span class="text-[8px] leading-none opacity-70">${el.z}</span>
+            <span class="text-xs font-black leading-tight">${el.sym}</span>
+            <span class="text-[10px] leading-tight">${el.zh}</span>
+          `;
+          cellBtn.addEventListener('click', () => {
+            if (state.selectedZ.has(el.z)) state.selectedZ.delete(el.z);
+            else state.selectedZ.add(el.z);
+            renderTeacher();
+          });
+          rowDiv.appendChild(cellBtn);
+        }
+        container.appendChild(rowDiv);
+      });
+    }
+
+    function renderAll() {
+      const loginCountEl = document.getElementById('header-login-count');
+      if (loginCountEl) loginCountEl.textContent = state.totalLogins;
+      if (state.view === 'tv') renderTV();
+      else if (state.view === 'player') renderPlayer();
+      else if (state.view === 'teacher') renderTeacher();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      SoundFX.muted = !SoundFX.muted;
+      const icon = document.getElementById('icon-sound');
+      icon.setAttribute('data-lucide', SoundFX.muted ? 'volume-x' : 'volume-2');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      showToast(SoundFX.muted ? '已靜音' : '已開啟音效', 'info');
+    });
+
+    document.getElementById('btn-tv-start').addEventListener('click', startGame);
+    document.getElementById('btn-tv-pause').addEventListener('click', pauseGame);
+    document.getElementById('btn-tv-next').addEventListener('click', () => {
+      SoundFX.init();
+      callNextElement();
+    });
+    document.getElementById('btn-tv-reset').addEventListener('click', () => {
+      resetRound(true);
+      showToast('已重置為全新一局', 'success');
+    });
+
+    document.getElementById('btn-close-winner-modal').addEventListener('click', () => {
+      document.getElementById('winner-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-winner-new-game').addEventListener('click', () => {
+      document.getElementById('winner-modal').classList.add('hidden');
+      resetRound(true);
+    });
+
+    document.getElementById('form-player-login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('input-player-name').value.trim();
+      if (!name) return;
+      SoundFX.init();
+      const pid = 'real_' + TAB_ID;
+      const joined = joinOrUpdateRealPlayer(pid, name, null, true);
+      if (joined) {
+        state.localPlayerName = name;
+        state.localPlayerId = pid;
+        state.totalLogins++;
+        try { localStorage.setItem('element_bingo_total_logins', String(state.totalLogins)); } catch (err) {}
+        renderAll();
+        showToast(`歡迎 ${name} 加入賓果教室！`, 'success');
+      }
+    });
+
+    document.getElementById('btn-player-reroll').addEventListener('click', () => {
+      if (state.gameStatus !== 'idle') {
+        showToast('遊戲進行中無法更換賓果盤喔！', 'warn');
+        return;
+      }
+      const player = state.players.find(p => p.id === state.localPlayerId);
+      if (player) {
+        player.boardZ = createBoardFromPool();
+        broadcastState();
+        renderPlayer();
+        showToast('已為你重新產生隨機 5×5 賓果盤！', 'success');
+      }
+    });
+
+    document.getElementById('btn-player-logout').addEventListener('click', () => {
+      state.players = state.players.filter(p => p.id !== state.localPlayerId);
+      state.localPlayerId = null;
+      state.localPlayerName = '';
+      broadcastState();
+      renderPlayer();
+    });
+
+    document.getElementById('form-teacher-login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('input-teacher-pin').value.trim();
+      if (pin === state.teacherPin) {
+        state.teacherAuthed = true;
+        document.getElementById('input-teacher-pin').value = '';
+        renderTeacher();
+        showToast('教師驗證成功！', 'success');
+      } else {
+        showToast('密碼錯誤，請重新輸入！', 'error');
+      }
+    });
+
+    document.getElementById('form-change-pin').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newPin = document.getElementById('input-new-pin').value.trim();
+      const confirmPin = document.getElementById('input-confirm-pin').value.trim();
+      if (newPin.length < 2) {
+        showToast('新密碼至少需要 2 個字元！', 'warn');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showToast('兩次輸入的新密碼不一致！', 'error');
+        return;
+      }
+      state.teacherPin = newPin;
+      try { localStorage.setItem('element_bingo_teacher_pin', newPin); } catch (err) {}
+      document.getElementById('input-new-pin').value = '';
+      document.getElementById('input-confirm-pin').value = '';
+      showToast('教師密碼已更新並儲存！', 'success');
+    });
+
+    document.querySelectorAll('.btn-lines-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.targetLines = Number(btn.dataset.lines);
+        renderTeacher();
+      });
+    });
+
+    document.querySelectorAll('.btn-sec-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.intervalSec = Number(btn.dataset.sec);
+        renderTeacher();
+      });
+    });
+
+    document.getElementById('input-custom-sec').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val >= 1 && val <= 120) {
+        state.intervalSec = val;
+        document.querySelectorAll('.btn-sec-opt').forEach(b => {
+          const active = Number(b.dataset.sec) === val;
+          b.className = `btn-sec-opt px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+            active ? 'bg-cyan-400 text-slate-950 border-cyan-300' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'
+          }`;
+        });
+      }
+    });
+
+    document.getElementById('select-cue-mode').addEventListener('change', (e) => {
+      state.cueMode = e.target.value;
+    });
+
+    document.getElementById('input-max-players').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) {
+        state.maxPlayers = Math.max(0, Math.min(35, val));
+      }
+    });
+
+    document.getElementById('toggle-ai-fill').addEventListener('change', (e) => {
+      state.aiFill30 = e.target.checked;
+    });
+
+    document.getElementById('btn-preset-20').addEventListener('click', () => {
+      state.selectedZ = new Set(ELEMENTS.slice(0, 20).map(e => e.z));
+      renderTeacher();
+      showToast('已選取前 20 號元素（提示：需滿 25 個才可開局）', 'warn');
+    });
+
+    document.getElementById('btn-preset-36').addEventListener('click', () => {
+      state.selectedZ = new Set(ELEMENTS.slice(0, 36).map(e => e.z));
+      renderTeacher();
+      showToast('已選取前 36 號元素', 'success');
+    });
+
+    document.getElementById('btn-select-all').addEventListener('click', () => {
+      state.selectedZ = new Set(ELEMENTS.map(e => e.z));
+      renderTeacher();
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      state.selectedZ.clear();
+      renderTeacher();
+      showToast('已全部取消選擇', 'info');
+    });
+
+    function saveTeacherSettings() {
+      if (state.selectedZ.size < 25) {
+        showToast('請至少選擇 25 個元素才能組成 5×5 賓果盤！', 'error');
+        return false;
+      }
+      const customVal = parseInt(document.getElementById('input-custom-sec').value, 10);
+      if (!isNaN(customVal) && customVal >= 1 && customVal <= 120) {
+        state.intervalSec = customVal;
+      }
+      const maxPVal = parseInt(document.getElementById('input-max-players').value, 10);
+      if (!isNaN(maxPVal)) {
+        state.maxPlayers = Math.max(0, Math.min(35, maxPVal));
+        document.getElementById('input-max-players').value = state.maxPlayers;
+      }
+      try {
+        localStorage.setItem('element_bingo_settings', JSON.stringify({
+          selectedZ: Array.from(state.selectedZ),
+          targetLines: state.targetLines,
+          intervalSec: state.intervalSec,
+          cueMode: state.cueMode,
+          maxPlayers: state.maxPlayers,
+          aiFill30: state.aiFill30
+        }));
+      } catch (err) {}
+      resetRound(true);
+      return true;
+    }
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      if (saveTeacherSettings()) {
+        showToast('已儲存現在設定！所有玩家賓果盤已更新為最新題庫範圍。', 'success');
+      }
+    });
+
+    document.getElementById('btn-go-tv').addEventListener('click', () => {
+      if (saveTeacherSettings()) {
+        switchView('tv');
+      }
+    });
+
+    window.addEventListener('load', () => {
+      try {
+        const savedLogins = parseInt(localStorage.getItem('element_bingo_total_logins') || '0', 10);
+        let counted = false;
+        try { counted = sessionStorage.getItem('element_bingo_counted') === '1'; } catch (e) {}
+        if (!counted) {
+          state.totalLogins = (isNaN(savedLogins) ? 0 : savedLogins) + 1;
+          localStorage.setItem('element_bingo_total_logins', String(state.totalLogins));
+          try { sessionStorage.setItem('element_bingo_counted', '1'); } catch (e) {}
+        } else {
+          state.totalLogins = Math.max(1, isNaN(savedLogins) ? 1 : savedLogins);
+        }
+        const savedPin = localStorage.getItem('element_bingo_teacher_pin');
+        if (savedPin) state.teacherPin = savedPin;
+        const savedCfg = localStorage.getItem('element_bingo_settings');
+        if (savedCfg) {
+          const cfg = JSON.parse(savedCfg);
+          if (Array.isArray(cfg.selectedZ) && cfg.selectedZ.length >= 25) {
+            state.selectedZ = new Set(cfg.selectedZ);
+          }
+          if ([1, 3, 5].includes(cfg.targetLines)) state.targetLines = cfg.targetLines;
+          if (cfg.intervalSec >= 1 && cfg.intervalSec <= 120) state.intervalSec = cfg.intervalSec;
+          if (['mixed', 'zh_to_sym', 'sym_to_zh'].includes(cfg.cueMode)) state.cueMode = cfg.cueMode;
+          if (typeof cfg.maxPlayers === 'number' && cfg.maxPlayers >= 0 && cfg.maxPlayers <= 35) state.maxPlayers = cfg.maxPlayers;
+          if (typeof cfg.aiFill30 === 'boolean') state.aiFill30 = cfg.aiFill30;
+        }
+      } catch (err) {}
+      resetRound(false);
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
