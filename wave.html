@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>波光幻境｜國二理化互動素養評量</title>
+  <style>
+    :root {
+      --card-bg: #ffffff;
+      --primary: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --text-main: #1e293b;
+      --text-sub: #475569;
+      --border: #cbd5e1;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -3px rgba(15, 23, 42, 0.05);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(160deg, #e0f2fe 0%, #fffbeb 55%, #fef3c7 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+    }
+
+    /* 頂部安全列：防遮擋設計，承載標題與最右上角瀏覽次數＋專屬浮水印 */
+    .top-safe-bar {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid #e2e8f0;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: clamp(1.1rem, 2.3vw, 1.5rem);
+      color: #0f172a;
+      padding-top: 2px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    /* 最右上角：瀏覽次數統計 + 專屬浮水印（允許自動換行，絕不重疊） */
+    .top-right-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      max-width: 56%;
+      flex-shrink: 0;
+    }
+
+    .view-counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: clamp(0.75rem, 1.4vw, 0.88rem);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    .watermark-top {
+      font-size: clamp(0.68rem, 1.2vw, 0.8rem);
+      color: #64748b;
+      font-weight: 600;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    /* 主舞台容器（適應手機、平板、電腦、教室大電視） */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: clamp(14px, 2.5vw, 28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 2px solid #e2e8f0;
+      padding: clamp(18px, 3vw, 34px);
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 小栗子助教對話框 */
+    .chestnut-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid #fcd34d;
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+    }
+
+    .chestnut-avatar {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+
+    .chestnut-text {
+      font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+      color: #78350f;
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+      margin: 0 0 10px 0;
+      color: #0f172a;
+    }
+
+    h2 {
+      font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+      margin: 0 0 14px 0;
+      color: #1e3a8a;
+    }
+
+    .subtitle {
+      font-size: clamp(0.98rem, 1.8vw, 1.15rem);
+      color: var(--text-sub);
+      margin-bottom: 22px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 11px 22px;
+      border-radius: 14px;
+      border: none;
+      font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-test-beam {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #0f172a;
+      box-shadow: 0 4px 14px rgba(234, 179, 8, 0.4);
+      width: 100%;
+      margin-top: 12px;
+      font-size: clamp(1.05rem, 1.9vw, 1.2rem);
+    }
+
+    .btn-test-beam:hover {
+      background: linear-gradient(135deg, #facc15, #eab308);
+    }
+
+    .btn-outline {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 2px solid #cbd5e1;
+    }
+
+    .btn-outline:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .btn-outline.selected {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+
+    /* 表單元件 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: clamp(0.95rem, 1.7vw, 1.1rem);
+      color: #1e293b;
+    }
+
+    .input-box {
+      min-height: 50px;
+      padding: 10px 14px;
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .input-box:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .inline-num-input {
+      width: 96px;
+      min-height: 46px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      padding: 4px 8px;
+      margin: 0 4px;
+    }
+
+    .inline-select {
+      min-height: 46px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      padding: 4px 12px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    /* 闖關頂部進度條 */
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px dashed #e2e8f0;
+    }
+
+    .domain-tag {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+    }
+
+    .domain-wave { background: #dbeafe; color: #1e40af; }
+    .domain-sound { background: #fef3c7; color: #92400e; }
+    .domain-light { background: #dcfce7; color: #166534; }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 180px;
+      max-width: 340px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar-bg {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #10b981);
+      width: 10%;
+      transition: width 0.35s ease;
+    }
+
+    .student-pill {
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #334155;
+    }
+
+    /* 題目情境框與視覺舞台 */
+    .scenario-box {
+      background: #f8fafc;
+      border-left: 5px solid #3b82f6;
+      padding: 14px 18px;
+      border-radius: 0 12px 12px 0;
+      font-size: clamp(1.02rem, 1.9vw, 1.2rem);
+      margin-bottom: 18px;
+      color: #0f172a;
+    }
+
+    .visual-stage {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .anim-canvas {
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      border-radius: 12px;
+      display: block;
+      background: #0f172a;
+    }
+
+    /* 選項卡片 */
+    .mcq-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .mcq-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding: 14px 18px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #fff;
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 54px;
+      transition: all 0.15s;
+    }
+
+    .mcq-option:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .mcq-option.selected {
+      border-color: #1d4ed8;
+      background: #dbeafe;
+      color: #1e3a8a;
+    }
+
+    .mcq-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .mcq-option.selected .mcq-badge {
+      background: #1d4ed8;
+      color: #fff;
+    }
+
+    /* 大於小於等於比較列 */
+    .compare-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      font-weight: 700;
+    }
+
+    .sym-btn-group {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .sym-btn {
+      width: 50px;
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sym-btn.selected {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+
+    /* 第7題潛望鏡互動工作區 */
+    .periscope-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      width: 100%;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .periscope-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .periscope-canvas-wrap {
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 12px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .mirror-toolbox {
+      background: #f1f5f9;
+      border: 2px dashed #94a3b8;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slot-control-card {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .lens-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin: 10px 0;
+    }
+
+    .lens-chip {
+      min-height: 44px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #1e293b;
+      transition: all 0.15s;
+    }
+
+    .lens-chip:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .lens-chip.active {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .slot-action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .q7-principle-box {
+      margin-top: 18px;
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-radius: 16px;
+      padding: 16px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    /* 第8題 YouTube 16:9 響應式嵌入框 */
+    .yt-embed-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .yt-embed-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* 第9題四杯雷射光網格 */
+    .beaker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    @media (min-width: 820px) {
+      .beaker-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .beaker-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px;
+      background: #f8fafc;
+      text-align: center;
+    }
+
+    .ray-choice-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .ray-btn {
+      min-width: 46px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .ray-btn.selected {
+      background: #dc2626;
+      color: #fff;
+      border-color: #991b1b;
+    }
+
+    /* 第10題：圖片卡片式配對網格 */
+    .q10-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .q10-photo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .q10-photo-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .q10-illus-box {
+      width: 100%;
+      height: 150px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 即時解析區 */
+    .feedback-panel {
+      margin-top: 20px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 2px solid;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .feedback-correct {
+      background: var(--success-soft);
+      border-color: #10b981;
+      color: #064e3b;
+    }
+
+    .feedback-wrong {
+      background: var(--danger-soft);
+      border-color: #ef4444;
+      color: #7f1d1d;
+    }
+
+    .feedback-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    /* 結算總分與明細表 */
+    .score-hero {
+      text-align: center;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 26px 20px;
+      border-radius: 18px;
+      margin-bottom: 20px;
+    }
+
+    .score-number {
+      font-size: clamp(2.8rem, 6vw, 4.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #fde047;
+    }
+
+    .domain-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .domain-score-card {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .upload-status-box {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #eff6ff;
+      border: 2px solid #93c5fd;
+      color: #1e40af;
+    }
+
+    .detail-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    /* 網頁最下方專屬浮水印 */
+    .bottom-footer {
+      width: 100%;
+      text-align: center;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.9);
+      border-top: 1px solid #e2e8f0;
+      font-size: clamp(0.8rem, 1.5vw, 0.92rem);
+      color: #475569;
+      font-weight: 700;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 每個畫面頂部安全列：最右上角瀏覽人次統計＋專屬浮水印（絕不遮擋主畫面） -->
+  <header class="top-safe-bar">
+    <div class="brand-title">
+      <span class="brand-badge">國二理化</span>
+      <span>波光幻境</span>
+    </div>
+    <div class="top-right-hud">
+      <div class="view-counter-pill" id="viewCounterDisplay">👁️ 瀏覽人次：讀取中...</div>
+      <div class="watermark-top">Designed by 黃鈺心, Gemini Canvas輔助生成</div>
+    </div>
+  </header>
+
+  <main class="main-stage">
+
+    <!-- ==================== 畫面 1：通關密碼驗證閘門 ==================== -->
+    <section id="screen-passcode" class="card">
+      <div class="chestnut-box">
+        <svg class="chestnut-avatar" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="54" r="38" fill="#8b4513"/>
+          <path d="M18 62 Q50 96 82 62 Q78 88 50 92 Q22 88 18 62 Z" fill="#f5deb3"/>
+          <path d="M44 17 Q50 4 56 17 Z" fill="#6b3410"/>
+          <circle cx="38" cy="48" r="4.5" fill="#1e293b"/>
+          <circle cx="62" cy="48" r="4.5" fill="#1e293b"/>
+          <circle cx="39.5" cy="46.5" r="1.5" fill="#fff"/>
+          <circle cx="63.5" cy="46.5" r="1.5" fill="#fff"/>
+          <ellipse cx="30" cy="56" rx="5" ry="3" fill="#fca5a5"/>
+          <ellipse cx="70" cy="56" rx="5" ry="3" fill="#fca5a5"/>
+          <path d="M44 58 Q50 64 56 58" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="chestnut-text">
+          嗨！歡迎來到<strong>《波光幻境》</strong>！我是小栗子助教，請先輸入老師公布的通關密碼解鎖大門喔！
+        </div>
+      </div>
+
+      <h1>🔐 波光幻境入口驗證</h1>
+      <p class="subtitle">本挑戰包含「波動」、「聲音」與「光學」共 10 道素養互動關卡，通過驗證後即可登錄資料開始闖關。</p>
+
+      <div id="passcodeError" class="error-msg hidden"></div>
+
+      <div class="form-group" style="max-width: 420px; margin-bottom: 18px;">
+        <label for="passcodeInput">請輸入通關密碼：</label>
+        <input type="password" id="passcodeInput" class="input-box" placeholder="請輸入老師公布的密碼" autocomplete="off" />
+      </div>
+
+      <button class="btn btn-primary" onclick="verifyPasscode()">解鎖入口 ➔</button>
+    </section>
+
+    <!-- ==================== 畫面 2：強制填寫學生資料表單 ==================== -->
+    <section id="screen-student-info" class="card hidden">
+      <div class="chestnut-box">
+        <svg class="chestnut-avatar" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="54" r="38" fill="#8b4513"/>
+          <path d="M18 62 Q50 96 82 62 Q78 88 50 92 Q22 88 18 62 Z" fill="#f5deb3"/>
+          <path d="M44 17 Q50 4 56 17 Z" fill="#6b3410"/>
+          <circle cx="38" cy="48" r="4.5" fill="#1e293b"/>
+          <circle cx="62" cy="48" r="4.5" fill="#1e293b"/>
+          <path d="M44 58 Q50 64 56 58" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="chestnut-text">
+          密碼正確！在進入<strong>《波光幻境》</strong>前，請務必完整填寫你的<strong>班級、座號與姓名</strong>，完成後系統將自動登錄成績喔！
+        </div>
+      </div>
+
+      <h2>📋 挑戰者資料登錄（全欄位必填）</h2>
+      <div id="studentFormError" class="error-msg hidden"></div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="classInput">班級（例如：801）</label>
+          <input type="text" id="classInput" class="input-box" placeholder="請輸入班級，如 801" maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label for="seatInput">座號（例如：05）</label>
+          <input type="number" id="seatInput" class="input-box" placeholder="請輸入座號，如 05" min="1" max="60" />
+        </div>
+        <div class="form-group">
+          <label for="nameInput">姓名</label>
+          <input type="text" id="nameInput" class="input-box" placeholder="請輸入真實姓名" maxlength="20" />
+        </div>
+      </div>
+
+      <button class="btn btn-accent" onclick="startQuiz()">資料確認無誤，開始闖關！ 🚀</button>
+    </section>
+
+    <!-- ==================== 畫面 3：10 題素養互動闖關區 ==================== -->
+    <section id="screen-quiz" class="card hidden">
+      <div class="quiz-header">
+        <span id="domainBadge" class="domain-tag domain-wave">波之領域</span>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="questionCounterText">第 1 / 10 關</span>
+            <span id="currentScoreText">目前得分：0 分</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressBarFill" class="progress-bar-fill"></div>
+          </div>
+        </div>
+        <div id="studentInfoBadge" class="student-pill">801 05 姓名</div>
+      </div>
+
+      <h2 id="questionTitle">關卡標題</h2>
+      <div id="questionScenario" class="scenario-box">題目情境描述</div>
+
+      <!-- 動態互動與題目作答容器 -->
+      <div id="questionInteractiveArea"></div>
+
+      <div id="quizValidationMsg" class="error-msg hidden" style="margin-top: 14px;"></div>
+
+      <!-- 操作按鈕列 -->
+      <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end;">
+        <button id="submitAnswerBtn" class="btn btn-primary" onclick="submitCurrentAnswer()">送出本題答案 ✔</button>
+        <button id="nextQuestionBtn" class="btn btn-accent hidden" onclick="goNextQuestion()">前往下一關 ➔</button>
+      </div>
+
+      <!-- 即時解析與回饋區 -->
+      <div id="feedbackPanel" class="feedback-panel hidden">
+        <div id="feedbackTitle" class="feedback-title"></div>
+        <div id="feedbackBody"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 4：成績結算與 Google Sheets 自動上傳 ==================== -->
+    <section id="screen-result" class="card hidden">
+      <div class="score-hero">
+        <div style="font-size: 1.1rem; font-weight: 700; opacity: 0.92;" id="resultStudentLabel">801班 05號 王小明</div>
+        <div style="margin: 6px 0; font-size: 1.2rem;">《波光幻境》闖關總成績</div>
+        <div class="score-number" id="finalTotalScore">0 分</div>
+        <div style="margin-top: 8px; font-size: 1.15rem; font-weight: 800;" id="resultRankBadge">稱號計算中...</div>
+      </div>
+
+      <div class="domain-summary-grid">
+        <div class="domain-score-card">
+          <div style="color:#1e40af;">🌊 波之領域</div>
+          <div style="font-size:1.35rem; margin-top:4px;" id="waveDomainScore">0 / 30 分</div>
+        </div>
+        <div class="domain-score-card">
+          <div style="color:#92400e;">🔊 聲之領域</div>
+          <div style="font-size:1.35rem; margin-top:4px;" id="soundDomainScore">0 / 30 分</div>
+        </div>
+        <div class="domain-score-card">
+          <div style="color:#166534;">🔦 光之領域</div>
+          <div style="font-size:1.35rem; margin-top:4px;" id="lightDomainScore">0 / 40 分</div>
+        </div>
+      </div>
+
+      <!-- 自動上傳 Google Sheets 狀態提示 -->
+      <div class="upload-status-box">
+        <span id="uploadStatusText">⏳ 正在自動將成績上傳至老師的 Google Sheets 資料庫...</span>
+        <button class="btn btn-outline" style="min-height: 40px; padding: 6px 14px; font-size: 0.92rem;" onclick="uploadResultsToGAS()">🔄 重新傳送紀錄</button>
+      </div>
+
+      <h3>📊 十關素養作答明細總覽</h3>
+      <div class="detail-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 65px;">關卡</th>
+              <th style="width: 80px;">領域</th>
+              <th>主題概念</th>
+              <th>你的作答</th>
+              <th>標準答案</th>
+              <th style="width: 78px;">得分</th>
+            </tr>
+          </thead>
+          <tbody id="resultDetailTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 每個畫面最下方專屬浮水印 -->
+  <footer class="bottom-footer">
+    Designed by 黃鈺心, Gemini Canvas輔助生成
+  </footer>
+
+  <script>
+    /*************************************************************************
+     * 【老師設定區】Google Apps Script 網頁應用程式網址與通關密碼
+     *************************************************************************/
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwWeXMJcLUmXiTfeo92d_VT_wOqOsPHJbQwuCOuQ1XHYM6pECkNmNYGNKcw_UC1RtYEvA/exec";
+    const PASSCODE = "LovelyWave"; // 入口通關密碼（畫面不會顯示）
+
+    /*************************************************************************
+     * 1. 瀏覽人次統計與動畫生命週期管理
+     *************************************************************************/
+    function initViewCounter() {
+      const storageKey = "lovely_wave_light_views_v2";
+      let count = parseInt(localStorage.getItem(storageKey) || "128", 10);
+      count += 1;
+      localStorage.setItem(storageKey, String(count));
+      document.getElementById("viewCounterDisplay").textContent = `👁️ 瀏覽人次：${count}`;
+    }
+    initViewCounter();
+
+    let activeAnimFrameId = null;
+    function stopActiveAnimation() {
+      if (activeAnimFrameId !== null) {
+        cancelAnimationFrame(activeAnimFrameId);
+        activeAnimFrameId = null;
+      }
+    }
+
+    /*************************************************************************
+     * 2. 全域狀態變數
+     *************************************************************************/
+    let studentInfo = { className: "", seatNumber: "", studentName: "" };
+    let currentIdx = 0;
+    let isAnswered = false;
+    let userRecords = [];
+
+    let q2Selections = { speed: "", freq: "", period: "", wavelength: "", amp: "" };
+    let q5Order = [];
+    let q9Selections = { cup1: "", cup2: "", cup3: "", cup4: "" };
+
+    const LENS_TYPES = [
+      { id: "plane", name: "平面鏡" },
+      { id: "concave_m", name: "凹面鏡" },
+      { id: "convex_m", name: "凸面鏡" },
+      { id: "concave_l", name: "凹透鏡" },
+      { id: "convex_l", name: "凸透鏡" }
+    ];
+    let periscopeState = {
+      top: { type: null, angle: "backslash" },
+      bottom: { type: null, angle: "slash" },
+      showBeam: false,
+      hasTestedOnce: false
+    };
+
+    /*************************************************************************
+     * 3. 十大素養導向題庫定義（3波、3聲音、4光）
+     *************************************************************************/
+    const QUESTIONS = [
+      // ==================== 【波 1】 ====================
+      {
+        id: 1,
+        domain: "波",
+        domainClass: "domain-wave",
+        title: "第 1 關｜示波器上的波動密碼",
+        scenario: "自然實驗室的示波器偵測到一條穩定的橫波正在向右傳遞（如圖所示）。請仔細觀察波形標示的尺寸與位置，填寫下列 5 項波動特徵：",
+        render: () => `
+          <div class="visual-stage">
+            <svg viewBox="0 0 640 230" style="width:100%; max-width:600px; height:auto;" aria-label="繩波波形圖">
+              <line x1="40" y1="120" x2="590" y2="120" stroke="#64748b" stroke-width="2" stroke-dasharray="6,5"/>
+              <rect x="590" y="45" width="18" height="150" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+              <path d="M 60 120 Q 90 30, 120 120 T 180 120 T 240 120 T 300 120 T 360 120 T 420 120 T 480 120 T 540 120 L 590 120"
+                    fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
+              <line x1="90" y1="22" x2="90" y2="72" stroke="#dc2626" stroke-width="2"/>
+              <line x1="330" y1="22" x2="330" y2="72" stroke="#dc2626" stroke-width="2"/>
+              <line x1="90" y1="32" x2="330" y2="32" stroke="#dc2626" stroke-width="2"/>
+              <rect x="172" y="16" width="76" height="28" rx="6" fill="#fee2e2"/>
+              <text x="210" y="36" text-anchor="middle" fill="#b91c1c" font-weight="800" font-size="18">20 cm</text>
+              <line x1="450" y1="75" x2="575" y2="75" stroke="#059669" stroke-width="2" stroke-dasharray="4,3"/>
+              <line x1="510" y1="165" x2="575" y2="165" stroke="#059669" stroke-width="2" stroke-dasharray="4,3"/>
+              <line x1="560" y1="75" x2="560" y2="165" stroke="#059669" stroke-width="2.5"/>
+              <rect x="515" y="106" width="72" height="26" rx="6" fill="#d1fae5"/>
+              <text x="551" y="124" text-anchor="middle" fill="#065f46" font-weight="800" font-size="16">10 cm</text>
+              <circle cx="150" cy="165" r="7" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+              <text x="150" y="196" text-anchor="middle" fill="#b45309" font-weight="900" font-size="22">A</text>
+              <circle cx="330" cy="75" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+              <text x="348" y="68" text-anchor="start" fill="#b91c1c" font-weight="900" font-size="22">B</text>
+            </svg>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px; font-size:1.1rem; font-weight:700;">
+            <div>(1) A 部位稱為：
+              <select id="q1_a" class="inline-select">
+                <option value="">請選擇</option>
+                <option value="波峰">波峰</option>
+                <option value="波谷">波谷</option>
+                <option value="節點">節點</option>
+              </select>
+            </div>
+            <div>(2) B 部位稱為：
+              <select id="q1_b" class="inline-select">
+                <option value="">請選擇</option>
+                <option value="波峰">波峰</option>
+                <option value="波谷">波谷</option>
+                <option value="節點">節點</option>
+              </select>
+            </div>
+            <div>(3) 此圖共有 <input type="number" id="q1_count" class="inline-num-input" /> 個完整波</div>
+            <div>(4) 波長為 <input type="number" id="q1_wave" class="inline-num-input" /> 公分</div>
+            <div>(5) 振幅為 <input type="number" id="q1_amp" class="inline-num-input" /> 公分</div>
+          </div>
+        `,
+        evaluate: () => {
+          const a = document.getElementById("q1_a").value;
+          const b = document.getElementById("q1_b").value;
+          const count = document.getElementById("q1_count").value.trim();
+          const wave = document.getElementById("q1_wave").value.trim();
+          const amp = document.getElementById("q1_amp").value.trim();
+          if (!a || !b || count === "" || wave === "" || amp === "") {
+            return { valid: false, msg: "請完成全部 5 個空格再送出答案喔！" };
+          }
+          let hits = 0;
+          if (a === "波谷") hits++;
+          if (b === "波峰") hits++;
+          if (Number(count) === 4) hits++;
+          if (Number(wave) === 10) hits++;
+          if (Number(amp) === 5) hits++;
+          return {
+            valid: true,
+            score: hits * 2,
+            userText: `A點:${a}, B點:${b}, ${count}個波, 波長=${wave}公分, 振幅=${amp}公分`,
+            correctText: "A點:波谷, B點:波峰, 4個波, 波長=10公分, 振幅=5公分",
+            explanation: "波形最低點 A 為「波谷」，最高點 B 為「波峰」；圖中共有 4 個完整波；20 公分橫跨 2 個波長，故波長為 20 ÷ 2 = 10 公分；波峰到波谷的垂直距離為 2 倍振幅，故振幅為 10 ÷ 2 = 5 公分。"
+          };
+        }
+      },
+
+      // ==================== 【波 2】 ====================
+      {
+        id: 2,
+        domain: "波",
+        domainClass: "domain-wave",
+        title: "第 2 關｜彈簧波甩動大對決",
+        scenario: "體育課暖身時，小明拿著同一條彈簧，第一次「大力」地每秒甩動 8 次，第二次「小力」地每秒甩動同一條彈簧 5 次。請點擊比較符號（>、=、<），判斷第一次與第二次的各項物理量大小關係：",
+        render: () => {
+          q2Selections = { speed: "", freq: "", period: "", wavelength: "", amp: "" };
+          const items = [
+            { key: "speed", label: "1. 波速：第一次" },
+            { key: "freq", label: "2. 頻率：第一次" },
+            { key: "period", label: "3. 週期：第一次" },
+            { key: "wavelength", label: "4. 波長：第一次" },
+            { key: "amp", label: "5. 振幅：第一次" }
+          ];
+          return `
+            <div class="visual-stage" style="background:#f8fafc;">
+              <svg viewBox="0 0 560 110" style="width:100%; max-width:520px; height:auto;">
+                <text x="15" y="28" fill="#1d4ed8" font-weight="800" font-size="15">第一次（大力、8次/秒）：</text>
+                <path d="M 205 24 Q 218 2, 231 24 T 257 24 T 283 24 T 309 24 T 335 24 T 361 24 T 387 24 T 413 24 T 439 24 T 465 24 T 491 24 T 517 24" fill="none" stroke="#2563eb" stroke-width="3"/>
+                <text x="15" y="82" fill="#d97706" font-weight="800" font-size="15">第二次（小力、5次/秒）：</text>
+                <path d="M 205 78 Q 225 65, 245 78 T 285 78 T 325 78 T 365 78 T 405 78 T 445 78 T 485 78 T 525 78" fill="none" stroke="#f59e0b" stroke-width="3"/>
+              </svg>
+            </div>
+            ${items.map(it => `
+              <div class="compare-row">
+                <span>${it.label}</span>
+                <div class="sym-btn-group" id="q2_grp_${it.key}">
+                  ${[">", "=", "<"].map(sym => `
+                    <button type="button" class="sym-btn" onclick="selectQ2Sym('${it.key}', '${sym}', this)">${sym}</button>
+                  `).join("")}
+                </div>
+                <span>第二次</span>
+              </div>
+            `).join("")}
+          `;
+        },
+        evaluate: () => {
+          const keys = ["speed", "freq", "period", "wavelength", "amp"];
+          if (keys.some(k => !q2Selections[k])) {
+            return { valid: false, msg: "請點選全部 5 組比較符號（>、=、<）！" };
+          }
+          const ans = { speed: "=", freq: ">", period: "<", wavelength: "<", amp: ">" };
+          let hits = 0;
+          keys.forEach(k => { if (q2Selections[k] === ans[k]) hits++; });
+          return {
+            valid: true,
+            score: hits * 2,
+            userText: `波速${q2Selections.speed}, 頻率${q2Selections.freq}, 週期${q2Selections.period}, 波長${q2Selections.wavelength}, 振幅${q2Selections.amp}`,
+            correctText: "波速 =, 頻率 >, 週期 <, 波長 <, 振幅 >",
+            explanation: "1. 同一條彈簧（相同介質）波速相等（=）；2. 每秒甩動次數多，頻率較大（8Hz > 5Hz）；3. 週期與頻率成反比（1/8秒 < 1/5秒）；4. 波速相同時，頻率越大波長越短（<）；5. 大力甩動振幅較大（>）。"
+          };
+        }
+      },
+
+      // ==================== 【波 3：深水區/淺水區＋浮標上下起伏即時動畫】 ====================
+      {
+        id: 3,
+        domain: "波",
+        domainClass: "domain-wave",
+        title: "第 3 關｜海嘯浮標與波動傳遞",
+        scenario: "外海發生海底地震引發海嘯，海面上的氣象浮標隨著波浪劇烈上下起伏，但並沒有被海浪一路推向岸邊。同時儀器測得海浪在深水區傳遞得比淺水區快。請觀察下方即時海洋動畫，判斷關於此波浪現象的敘述何者正確？",
+        render: () => `
+          <div class="visual-stage" style="background:#0c4a6e;">
+            <canvas id="q3Canvas" width="680" height="235" class="anim-canvas"></canvas>
+          </div>
+          <div class="mcq-list" id="q3_options">
+            ${[
+              { k: "A", t: "海浪傳遞時，會將震央處的海水分子一路搬運到海岸邊" },
+              { k: "B", t: "浮標上下振動方向與海浪前進方向垂直，屬於橫波，波傳遞的是能量而非介質" },
+              { k: "C", t: "海浪從深水區進入淺水區時波速變慢，是因為振動頻率變小了" },
+              { k: "D", t: "若海嘯波的週期為 20 分鐘，代表 1 秒鐘會上下振動 20 次" }
+            ].map(o => `
+              <button type="button" class="mcq-option" data-val="${o.k}" onclick="selectSingleMCQ('q3_options', this)">
+                <span class="mcq-badge">${o.k}</span>
+                <span>${o.t}</span>
+              </button>
+            `).join("")}
+          </div>
+        `,
+        afterRender: () => startQ3OceanAnimation(),
+        evaluate: () => {
+          const sel = document.querySelector("#q3_options .mcq-option.selected");
+          if (!sel) return { valid: false, msg: "請先點選一個選項！" };
+          const val = sel.dataset.val;
+          return {
+            valid: true,
+            score: val === "B" ? 10 : 0,
+            userText: `選項 ${val}`,
+            correctText: "選項 B",
+            explanation: "波動傳遞的是「能量」與波形，浮標與海水只在原處上下振動不會隨波前進；振動方向與前進方向垂直為橫波。海浪進入淺水區時因介質條件（水深）改變導致波速變慢、波長變短，但頻率維持不變。"
+          };
+        }
+      },
+
+      // ==================== 【聲音 4：百米賽跑鳴槍與聲波傳遞動畫】 ====================
+      {
+        id: 4,
+        domain: "聲音",
+        domainClass: "domain-sound",
+        title: "第 4 關｜校慶百米賽跑的聲速秘密",
+        scenario: "校慶運動會 100 公尺決賽當天，天氣晴朗乾燥無風，現場氣溫剛好為 20℃。終點計時員聽到起跑鳴槍聲才按下碼錶，發現成績比電子計時慢了一些。請觀察動畫並完成下列聲速紀錄：",
+        render: () => `
+          <div class="visual-stage" style="background:#0f172a;">
+            <canvas id="q4Canvas" width="680" height="205" class="anim-canvas"></canvas>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px; font-size:1.12rem; font-weight:700;">
+            <div>(1) 在晴朗乾燥無風、氣溫 20℃ 時，空氣中的聲速為 <input type="number" id="q4_speed" class="inline-num-input" /> m/s</div>
+            <div>(2) 若希望聲音在空氣中傳得<strong>更快</strong>，氣溫應該越：
+              <select id="q4_temp" class="inline-select">
+                <option value="">請選擇</option>
+                <option value="高">高</option>
+                <option value="低">低</option>
+              </select>
+            </div>
+            <div>(3) 若希望聲音在空氣中傳得<strong>更快</strong>，風向應該為：
+              <select id="q4_wind" class="inline-select">
+                <option value="">請選擇</option>
+                <option value="順風">順風</option>
+                <option value="逆風">逆風</option>
+              </select>
+            </div>
+            <div>(4) 介質的緊密程度越：
+              <select id="q4_dense" class="inline-select">
+                <option value="">請選擇</option>
+                <option value="密">密</option>
+                <option value="疏">疏</option>
+              </select>
+              ，聲速通常越快。
+            </div>
+          </div>
+        `,
+        afterRender: () => startQ4TrackAnimation(),
+        evaluate: () => {
+          const speed = document.getElementById("q4_speed").value.trim();
+          const temp = document.getElementById("q4_temp").value;
+          const wind = document.getElementById("q4_wind").value;
+          const dense = document.getElementById("q4_dense").value;
+          if (speed === "" || !temp || !wind || !dense) {
+            return { valid: false, msg: "請完成全部 4 個空格再送出！" };
+          }
+          let hits = 0;
+          if (Number(speed) === 343) hits++;
+          if (temp === "高") hits++;
+          if (wind === "順風") hits++;
+          if (dense === "密") hits++;
+          return {
+            valid: true,
+            score: Math.round((hits / 4) * 10),
+            userText: `${speed} m/s, 氣溫${temp}, ${wind}, 介質${dense}`,
+            correctText: "343 m/s, 氣溫高, 順風, 介質密",
+            explanation: "乾燥無風空氣中聲速公式為 v = 331 + 0.6T，當 T = 20℃ 時，v = 331 + 12 = 343 m/s。溫度越高、濕度越大、順風以及介質越緊密，聲速傳播越快。"
+          };
+        }
+      },
+
+      // ==================== 【聲音 5：古裝偵察兵貼地聽馬蹄動畫】 ====================
+      {
+        id: 5,
+        domain: "聲音",
+        domainClass: "domain-sound",
+        title: "第 5 關｜偵察兵的聽聲辨位術",
+        scenario: "古裝劇中，偵察兵常將耳朵貼在地面上聽遠方騎兵的馬蹄聲，能比站著從空氣中聽更早察覺敵軍動向！請觀察動畫並依序點擊下方卡片，將聲音在不同狀態中的傳播速率「由快到慢」排列出來，並填寫真空中的聲速：",
+        render: () => {
+          q5Order = [];
+          return `
+            <div class="visual-stage" style="background:#0f172a;">
+              <canvas id="q5Canvas" width="680" height="210" class="anim-canvas"></canvas>
+            </div>
+            <div style="margin-bottom:12px; font-weight:700; color:#475569;">點擊下方按鈕依序填入（點已選項目可取消）：</div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;" id="q5_choices">
+              ${["氣體", "固體", "真空", "液體"].map(m => `
+                <button type="button" class="btn btn-outline" data-med="${m}" onclick="toggleQ5Order('${m}', this)">${m}</button>
+              `).join("")}
+            </div>
+            <div style="background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:14px; font-size:1.15rem; font-weight:800; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <span id="q5_slot_0" style="padding:6px 14px; background:#e2e8f0; border-radius:8px;">1. ？</span>
+              <span>&gt;</span>
+              <span id="q5_slot_1" style="padding:6px 14px; background:#e2e8f0; border-radius:8px;">2. ？</span>
+              <span>&gt;</span>
+              <span id="q5_slot_2" style="padding:6px 14px; background:#e2e8f0; border-radius:8px;">3. ？</span>
+              <span>&gt;</span>
+              <span id="q5_slot_3" style="padding:6px 14px; background:#e2e8f0; border-radius:8px;">4. ？</span>
+              <span>=</span>
+              <input type="number" id="q5_vac" class="inline-num-input" />
+              <span>m/s</span>
+            </div>
+          `;
+        },
+        afterRender: () => startQ5ScoutAnimation(),
+        evaluate: () => {
+          const vac = document.getElementById("q5_vac").value.trim();
+          if (q5Order.length < 4 || vac === "") {
+            return { valid: false, msg: "請點選排滿 4 種環境順序，並填寫真空中的聲速數字！" };
+          }
+          const ansOrder = ["固體", "液體", "氣體", "真空"];
+          let hits = 0;
+          for (let i = 0; i < 4; i++) {
+            if (q5Order[i] === ansOrder[i]) hits++;
+          }
+          if (Number(vac) === 0) hits++;
+          return {
+            valid: true,
+            score: hits * 2,
+            userText: `${q5Order.join(" > ")} = ${vac} m/s`,
+            correctText: "固體 > 液體 > 氣體 > 真空 = 0 m/s",
+            explanation: "聲音需要介質才能傳播，介質分子排列越緊密，振動傳遞越快，因此傳聲速率：固體 > 液體 > 氣體；而真空中沒有任何介質，聲音無法傳播，速率為 0 m/s。"
+          };
+        }
+      },
+
+      // ==================== 【聲音 6：聲波反射動畫＋往返時間 4 秒】 ====================
+      {
+        id: 6,
+        domain: "聲音",
+        domainClass: "domain-sound",
+        title: "第 6 關｜海洋研究船的聲納探測",
+        scenario: "海洋研究船利用「聲納」向海底發射超聲波來繪製海底地形。若當時海水中聲速為 1500 m/s，研究船發出超聲波後，經過 4 秒收到海底反射回來的回聲，請問該處海底深度為多少公尺？",
+        render: () => `
+          <div class="visual-stage" style="background:#0c4a6e;">
+            <canvas id="q6Canvas" width="680" height="235" class="anim-canvas"></canvas>
+          </div>
+          <div style="font-size:1.15rem; font-weight:700;">
+            該處海底深度為：<input type="number" id="q6_depth" class="inline-num-input" style="width:125px;" /> 公尺
+          </div>
+        `,
+        afterRender: () => startQ6SonarAnimation(),
+        evaluate: () => {
+          const val = document.getElementById("q6_depth").value.trim();
+          if (val === "") return { valid: false, msg: "請輸入海底深度的數字！" };
+          const isOk = Number(val) === 3000;
+          return {
+            valid: true,
+            score: isOk ? 10 : 0,
+            userText: `${val} 公尺`,
+            correctText: "3000 公尺",
+            explanation: "超聲波從海面傳到海底再反射回船上共花 4 秒，因此單程時間為 4 ÷ 2 = 2 秒。海底深度 = 1500 m/s × 2 s = 3000 公尺。"
+          };
+        }
+      },
+
+      // ==================== 【光 7：5種鏡片選擇 + 測試光的路徑按鈕 + 光學原理追問】 ====================
+      {
+        id: 7,
+        domain: "光",
+        domainClass: "domain-light",
+        title: "第 7 關｜潛水艇潛望鏡光路實作",
+        scenario: "潛水艇正潛伏在海面下，艦長需要透過雙轉折潛望鏡觀察海面上的船隻！請在右側工具箱為「上轉角插槽」與「下轉角插槽」各自挑選合適的鏡片與旋轉角度，擺放完畢後點擊「🔦 測試光的路徑」驗證光線是否能順利進入船員眼中！",
+        render: () => {
+          periscopeState = {
+            top: { type: null, angle: "backslash" },
+            bottom: { type: null, angle: "slash" },
+            showBeam: false,
+            hasTestedOnce: false
+          };
+          setTimeout(renderPeriscopeSVG, 0);
+          return `
+            <div class="periscope-layout">
+              <div class="periscope-canvas-wrap">
+                <svg id="periscopeSvg" viewBox="0 0 440 340" style="width:100%; height:auto; display:block;"></svg>
+                <button type="button" class="btn btn-test-beam" onclick="testPeriscopeLight()">🔦 測試光的路徑</button>
+              </div>
+
+              <div class="mirror-toolbox">
+                <div class="slot-control-card">
+                  <div style="font-weight:800; color:#1e3a8a; font-size:1.05rem;">🔺 上轉角插槽（請選擇鏡片）</div>
+                  <div class="lens-picker-grid" id="picker_top">
+                    ${LENS_TYPES.map(l => `
+                      <button type="button" class="lens-chip" data-type="${l.id}" onclick="setSlotLens('top', '${l.id}')">${l.name}</button>
+                    `).join("")}
+                  </div>
+                  <div class="slot-action-row">
+                    <button type="button" class="btn btn-outline" style="flex:1; min-height:44px; padding:6px 10px; font-size:0.95rem;" onclick="rotateSlotMirror('top')">🔄 旋轉角度</button>
+                    <button type="button" class="btn btn-outline" style="min-height:44px; padding:6px 14px; font-size:0.95rem;" onclick="removeSlotMirror('top')">移除</button>
+                  </div>
+                </div>
+
+                <div class="slot-control-card">
+                  <div style="font-weight:800; color:#991b1b; font-size:1.05rem;">🔻 下轉角插槽（請選擇鏡片）</div>
+                  <div class="lens-picker-grid" id="picker_bottom">
+                    ${LENS_TYPES.map(l => `
+                      <button type="button" class="lens-chip" data-type="${l.id}" onclick="setSlotLens('bottom', '${l.id}')">${l.name}</button>
+                    `).join("")}
+                  </div>
+                  <div class="slot-action-row">
+                    <button type="button" class="btn btn-outline" style="flex:1; min-height:44px; padding:6px 10px; font-size:0.95rem;" onclick="rotateSlotMirror('bottom')">🔄 旋轉角度</button>
+                    <button type="button" class="btn btn-outline" style="min-height:44px; padding:6px 14px; font-size:0.95rem;" onclick="removeSlotMirror('bottom')">移除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="q7_principle_box" class="q7-principle-box hidden">
+              <div style="font-weight:800; font-size:1.12rem; color:#166534; margin-bottom:10px;">
+                🧩 延伸提問：請問潛望鏡讓潛水艇內的船員看到海面上的船隻，主要是運用了哪一種光學原理？
+              </div>
+              <div class="mcq-list" id="q7_principle_options">
+                ${[
+                  { k: "A", t: "光的反射" },
+                  { k: "B", t: "光的折射" },
+                  { k: "C", t: "光的色散" },
+                  { k: "D", t: "針孔成像" }
+                ].map(o => `
+                  <button type="button" class="mcq-option" data-val="${o.k}" onclick="selectSingleMCQ('q7_principle_options', this)">
+                    <span class="mcq-badge">${o.k}</span>
+                    <span>${o.t}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        },
+        evaluate: () => {
+          const top = periscopeState.top;
+          const bot = periscopeState.bottom;
+          if (!top.type || !bot.type) {
+            return { valid: false, msg: "請先在「上轉角插槽」與「下轉角插槽」都放好鏡片！" };
+          }
+          if (!periscopeState.hasTestedOnce) {
+            return { valid: false, msg: "請先點擊「🔦 測試光的路徑」按鈕檢查擺放結果，並完成下方光學原理提問！" };
+          }
+          const selP = document.querySelector("#q7_principle_options .mcq-option.selected");
+          if (!selP) {
+            return { valid: false, msg: "請完成下方的「光學原理」延伸提問再送出答案喔！" };
+          }
+
+          periscopeState.showBeam = true;
+          renderPeriscopeSVG();
+
+          const topOk = top.type === "plane" && top.angle === "backslash";
+          const botOk = bot.type === "plane" && bot.angle === "backslash";
+          const pVal = selP.dataset.val;
+          const pOk = pVal === "A";
+
+          let score = 0;
+          if (topOk) score += 3;
+          if (botOk) score += 3;
+          if (pOk) score += 4;
+
+          const lensName = id => (LENS_TYPES.find(x => x.id === id) || {}).name || "未放";
+          const angLabel = a => ({ backslash: "＼(45°向右下斜)", slash: "／(45°向右上斜)", horiz: "—(水平)", vert: "｜(垂直)" }[a]);
+          const pLabel = { A: "光的反射", B: "光的折射", C: "光的色散", D: "針孔成像" }[pVal];
+
+          return {
+            valid: true,
+            score,
+            userText: `上:${lensName(top.type)}${angLabel(top.angle)}, 下:${lensName(bot.type)}${angLabel(bot.angle)}, 原理:${pLabel}`,
+            correctText: "上:平面鏡＼(45°), 下:平面鏡＼(45°), 原理:光的反射",
+            explanation: "潛望鏡利用「光的反射」原理，在上下轉角各放置一片互相平行、與水平面夾 45° 角（＼ 方向）的「平面鏡」。海面船隻光線經上方平面鏡向下反射 90°，再經下方平面鏡水平反射 90° 進入船員眼睛，呈現正立等大的虛像。"
+          };
+        }
+      },
+
+      // ==================== 【光 8：直接在畫面上內嵌 YouTube 影片】 ====================
+      {
+        id: 8,
+        domain: "光",
+        domainClass: "domain-light",
+        title: "第 8 關｜3D 紅藍眼鏡的立體光學",
+        scenario: "立體劇院正在播放 3D 雲霄飛車影片，請直接點擊下方畫面播放，並戴上左眼紅色、右眼藍色（青色）玻璃紙製成的 3D 眼鏡體驗！思考看看：為什麼透過紅、藍玻璃紙看螢幕上錯位的影像，大腦會感受到 3D 立體感？",
+        render: () => `
+          <div class="visual-stage" style="background:#0f172a; color:#f8fafc;">
+            <div style="font-weight:800; margin-bottom:10px; color:#fde047;">🎬 3D 紅藍立體水的三態變化影片（請戴上 3D 紅藍眼鏡觀賞）</div>
+            <div class="yt-embed-wrap">
+              <iframe
+                src="https://www.youtube.com/watch?v=yoX8fgpjx7U"
+                title="3D 水的三態變化"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <div style="font-size:0.86rem; color:#94a3b8; margin-top:8px;">
+              若因網路環境或本機直接開啟檔案無法播放，可點此<a href="https://www.youtube.com/watch?v=yoX8fgpjx7U" target="_blank" rel="noopener noreferrer" style="color:#fde047; font-weight:700;">另開視窗觀看原影片</a>。
+            </div>
+          </div>
+          <div class="mcq-list" id="q8_options">
+            ${[
+              { k: "A", t: "紅色玻璃紙只讓紅光通過、藍色（青色）玻璃紙只讓藍綠光通過，使左右眼分別接收不同視角的影像，經大腦融合產生立體視覺" },
+              { k: "B", t: "紅色玻璃紙會將白光折射成紅光，藍色玻璃紙會將白光全反射，利用色散現象產生景深" },
+              { k: "C", t: "紅光與藍光在玻璃紙內發生聲波干涉相消，使畫面產生前後遠近的錯覺" },
+              { k: "D", t: "紅色與藍色玻璃紙分別為凸透鏡與凹透鏡，利用放大與縮小倍率不同造成立體感" }
+            ].map(o => `
+              <button type="button" class="mcq-option" data-val="${o.k}" onclick="selectSingleMCQ('q8_options', this)">
+                <span class="mcq-badge">${o.k}</span>
+                <span>${o.t}</span>
+              </button>
+            `).join("")}
+          </div>
+        `,
+        evaluate: () => {
+          const sel = document.querySelector("#q8_options .mcq-option.selected");
+          if (!sel) return { valid: false, msg: "請先點選一個選項！" };
+          const val = sel.dataset.val;
+          return {
+            valid: true,
+            score: val === "A" ? 10 : 0,
+            userText: `選項 ${val}`,
+            correctText: "選項 A",
+            explanation: "有色透明玻璃紙只允許與自己相同顏色的色光穿透（其餘色光被吸收）。左眼紅玻璃紙過濾出左眼視角影像，右眼藍（青）玻璃紙過濾出右眼視角影像，兩眼視差影像經大腦視覺中樞融合後便產生 3D 立體感。"
+          };
+        }
+      },
+
+      // ==================== 【光 9：四杯雷射光折射行徑】 ====================
+      {
+        id: 9,
+        domain: "光",
+        domainClass: "domain-light",
+        title: "第 9 關｜水族箱雷射光折射迷宮",
+        scenario: "理化實驗課時，老師準備了四個裝有空氣或水的透明燒杯，將雷射筆分別以不同角度射向界面。請分別為這四個燒杯點選正確的雷射光行進路線編號：",
+        render: () => {
+          q9Selections = { cup1: "", cup2: "", cup3: "", cup4: "" };
+          return `
+            <div class="beaker-grid">
+              <div class="beaker-card">
+                <div style="font-weight:800; margin-bottom:4px;">第 1 杯（水 ➔ 空氣）</div>
+                <svg viewBox="0 0 180 160" style="width:100%; max-width:170px;">
+                  <rect x="30" y="15" width="120" height="130" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+                  <rect x="31" y="85" width="118" height="59" fill="#bae6fd"/>
+                  <line x1="90" y1="25" x2="90" y2="140" stroke="#94a3b8" stroke-dasharray="3,3"/>
+                  <text x="122" y="76" font-size="12" font-weight="700">空氣</text>
+                  <text x="42" y="132" font-size="12" font-weight="700">水</text>
+                  <line x1="142" y1="137" x2="90" y2="85" stroke="#dc2626" stroke-width="3"/>
+                  <line x1="90" y1="85" x2="36" y2="76" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="35" y="71" font-size="13" font-weight="800" fill="#1e293b">07</text>
+                  <line x1="90" y1="85" x2="42" y2="37" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="36" y="34" font-size="13" font-weight="800" fill="#1e293b">08</text>
+                  <line x1="90" y1="85" x2="66" y2="28" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="64" y="26" font-size="13" font-weight="800" fill="#1e293b">09</text>
+                </svg>
+                <div class="ray-choice-row" id="q9_cup1">
+                  ${["07", "08", "09"].map(n => `<button type="button" class="ray-btn" onclick="selectQ9('cup1','${n}',this)">${n}</button>`).join("")}
+                </div>
+              </div>
+
+              <div class="beaker-card">
+                <div style="font-weight:800; margin-bottom:4px;">第 2 杯（垂直入射空氣）</div>
+                <svg viewBox="0 0 180 160" style="width:100%; max-width:170px;">
+                  <rect x="40" y="15" width="105" height="130" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+                  <text x="52" y="38" font-size="12" font-weight="700">空氣</text>
+                  <line x1="6" y1="80" x2="40" y2="80" stroke="#dc2626" stroke-width="3"/>
+                  <line x1="40" y1="80" x2="145" y2="52" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="150" y="56" font-size="13" font-weight="800">01</text>
+                  <line x1="40" y1="80" x2="145" y2="80" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="150" y="84" font-size="13" font-weight="800">02</text>
+                  <line x1="40" y1="80" x2="145" y2="108" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="150" y="112" font-size="13" font-weight="800">03</text>
+                </svg>
+                <div class="ray-choice-row" id="q9_cup2">
+                  ${["01", "02", "03"].map(n => `<button type="button" class="ray-btn" onclick="selectQ9('cup2','${n}',this)">${n}</button>`).join("")}
+                </div>
+              </div>
+
+              <div class="beaker-card">
+                <div style="font-weight:800; margin-bottom:4px;">第 3 杯（垂直入射水杯）</div>
+                <svg viewBox="0 0 180 160" style="width:100%; max-width:170px;">
+                  <rect x="35" y="15" width="105" height="130" fill="#bae6fd" stroke="#334155" stroke-width="2.5"/>
+                  <text x="115" y="38" font-size="12" font-weight="700">水</text>
+                  <line x1="174" y1="80" x2="140" y2="80" stroke="#dc2626" stroke-width="3"/>
+                  <line x1="140" y1="80" x2="35" y2="52" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="12" y="56" font-size="13" font-weight="800">10</text>
+                  <line x1="140" y1="80" x2="35" y2="80" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="12" y="84" font-size="13" font-weight="800">11</text>
+                  <line x1="140" y1="80" x2="35" y2="108" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="12" y="112" font-size="13" font-weight="800">12</text>
+                </svg>
+                <div class="ray-choice-row" id="q9_cup3">
+                  ${["10", "11", "12"].map(n => `<button type="button" class="ray-btn" onclick="selectQ9('cup3','${n}',this)">${n}</button>`).join("")}
+                </div>
+              </div>
+
+              <div class="beaker-card">
+                <div style="font-weight:800; margin-bottom:4px;">第 4 杯（空氣 ➔ 水）</div>
+                <svg viewBox="0 0 180 160" style="width:100%; max-width:170px;">
+                  <rect x="30" y="15" width="120" height="130" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+                  <rect x="31" y="65" width="118" height="79" fill="#bae6fd"/>
+                  <line x1="85" y1="20" x2="85" y2="140" stroke="#94a3b8" stroke-dasharray="3,3"/>
+                  <text x="115" y="54" font-size="12" font-weight="700">空氣</text>
+                  <text x="42" y="132" font-size="12" font-weight="700">水</text>
+                  <line x1="35" y1="18" x2="85" y2="65" stroke="#dc2626" stroke-width="3"/>
+                  <line x1="85" y1="65" x2="146" y2="82" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="153" y="86" font-size="13" font-weight="800">04</text>
+                  <line x1="85" y1="65" x2="146" y2="122" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="153" y="126" font-size="13" font-weight="800">05</text>
+                  <line x1="85" y1="65" x2="112" y2="136" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3"/>
+                  <text x="112" y="154" font-size="13" font-weight="800">06</text>
+                </svg>
+                <div class="ray-choice-row" id="q9_cup4">
+                  ${["04", "05", "06"].map(n => `<button type="button" class="ray-btn" onclick="selectQ9('cup4','${n}',this)">${n}</button>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        },
+        evaluate: () => {
+          const { cup1, cup2, cup3, cup4 } = q9Selections;
+          if (!cup1 || !cup2 || !cup3 || !cup4) {
+            return { valid: false, msg: "請為四個燒杯都點選一條雷射光路徑編號！" };
+          }
+          let hits = 0;
+          if (cup1 === "07") hits++;
+          if (cup2 === "02") hits++;
+          if (cup3 === "11") hits++;
+          if (cup4 === "06") hits++;
+          return {
+            valid: true,
+            score: Math.round((hits / 4) * 10),
+            userText: `杯1:${cup1}, 杯2:${cup2}, 杯3:${cup3}, 杯4:${cup4}`,
+            correctText: "杯1:07, 杯2:02, 杯3:11, 杯4:06",
+            explanation: "光在空氣中光速較快、在水中光速較慢：(1) 水斜射入空氣時光速變快，折射線遠離法線（07）；(2)(3) 垂直界面入射時，行進方向不偏折（02、11）；(4) 空氣斜射入水時光速變慢，折射線偏向法線（06）。"
+          };
+        }
+      },
+
+      // ==================== 【光 10：四張生活情境圖片卡配對】 ====================
+      {
+        id: 10,
+        domain: "光",
+        domainClass: "domain-light",
+        title: "第 10 關｜生活光學圖鑑大配對",
+        scenario: "請仔細觀察以下四張生活光學用品的圖片，判斷它們分別運用了哪一種鏡片（平面鏡、凹面鏡、凸面鏡、凹透鏡、凸透鏡）：",
+        render: () => {
+          const opts = ["平面鏡", "凹面鏡", "凸面鏡", "凹透鏡", "凸透鏡"];
+          const cards = [
+            {
+              id: "q10_1",
+              title: "(1) 道路轉角反光鏡",
+              svg: `
+                <svg viewBox="0 0 240 140" style="width:100%; height:100%;">
+                  <rect width="240" height="140" fill="#e0f2fe"/>
+                  <path d="M 0 95 Q 60 55 120 90 T 240 85 L 240 140 L 0 140 Z" fill="#86efac"/>
+                  <path d="M 0 140 Q 95 108 240 120 L 240 140 Z" fill="#475569"/>
+                  <path d="M 20 135 Q 110 116 220 128" stroke="#fde047" stroke-width="2.5" stroke-dasharray="8,6" fill="none"/>
+                  <rect x="115" y="72" width="10" height="62" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+                  <circle cx="120" cy="52" r="36" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/>
+                  <circle cx="120" cy="52" r="29" fill="url(#roadMirrorGrad)" stroke="#475569" stroke-width="1.5"/>
+                  <defs>
+                    <radialGradient id="roadMirrorGrad" cx="38%" cy="35%" r="65%">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="55%" stop-color="#bae6fd"/>
+                      <stop offset="100%" stop-color="#64748b"/>
+                    </radialGradient>
+                  </defs>
+                  <path d="M 98 63 Q 120 55 142 63" stroke="#334155" stroke-width="4" fill="none"/>
+                  <rect x="111" y="47" width="18" height="9" rx="3" fill="#dc2626"/>
+                  <circle cx="115" cy="56" r="2.2" fill="#1e293b"/>
+                  <circle cx="125" cy="56" r="2.2" fill="#1e293b"/>
+                  <path d="M 103 34 Q 112 28 122 30" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.85"/>
+                </svg>
+              `
+            },
+            {
+              id: "q10_2",
+              title: "(2) 近視眼鏡",
+              svg: `
+                <svg viewBox="0 0 240 140" style="width:100%; height:100%;">
+                  <rect width="240" height="140" fill="#fefce8"/>
+                  <rect x="22" y="18" width="196" height="104" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                  <text x="34" y="42" font-size="12" fill="#94a3b8" font-weight="700">E  F  P  T  O  Z  L  P  E  D</text>
+                  <text x="34" y="106" font-size="12" fill="#94a3b8" font-weight="700">視 力 檢 查 表  0.8  1.0  1.2</text>
+                  <path d="M 38 66 L 22 46 M 202 66 L 218 46" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                  <rect x="38" y="46" width="70" height="44" rx="16" fill="#dbeafe" fill-opacity="0.78" stroke="#1e293b" stroke-width="4.5"/>
+                  <rect x="132" y="46" width="70" height="44" rx="16" fill="#dbeafe" fill-opacity="0.78" stroke="#1e293b" stroke-width="4.5"/>
+                  <path d="M 108 64 Q 120 55 132 64" stroke="#1e293b" stroke-width="4.5" fill="none"/>
+                  <text x="73" y="73" text-anchor="middle" font-size="11" fill="#1e3a8a" font-weight="800">ABC</text>
+                  <text x="167" y="73" text-anchor="middle" font-size="11" fill="#1e3a8a" font-weight="800">123</text>
+                  <line x1="48" y1="54" x2="62" y2="54" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                  <line x1="142" y1="54" x2="156" y2="54" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              `
+            },
+            {
+              id: "q10_3",
+              title: "(3) 手電筒內部反光罩",
+              svg: `
+                <svg viewBox="0 0 240 140" style="width:100%; height:100%;">
+                  <rect width="240" height="140" fill="#0f172a"/>
+                  <rect x="16" y="54" width="72" height="32" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                  <rect x="44" y="50" width="16" height="6" rx="2" fill="#ef4444"/>
+                  <polygon points="88,54 138,28 138,112 88,86" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+                  <path d="M 134 34 Q 82 70 134 106" fill="#e2e8f0" stroke="#ffffff" stroke-width="3"/>
+                  <circle cx="114" cy="70" r="8" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+                  <polygon points="138,34 235,34 235,106 138,106" fill="#fef08a" opacity="0.24"/>
+                  <line x1="126" y1="45" x2="228" y2="45" stroke="#fde047" stroke-width="2.5" stroke-dasharray="7,4"/>
+                  <line x1="122" y1="70" x2="228" y2="70" stroke="#fde047" stroke-width="2.5" stroke-dasharray="7,4"/>
+                  <line x1="126" y1="95" x2="228" y2="95" stroke="#fde047" stroke-width="2.5" stroke-dasharray="7,4"/>
+                </svg>
+              `
+            },
+            {
+              id: "q10_4",
+              title: "(4) 放大鏡聚光燒樹葉",
+              svg: `
+                <svg viewBox="0 0 240 140" style="width:100%; height:100%;">
+                  <rect width="240" height="140" fill="#fffbeb"/>
+                  <circle cx="28" cy="24" r="16" fill="#facc15"/>
+                  <line x1="48" y1="16" x2="104" y2="45" stroke="#f59e0b" stroke-width="2.2"/>
+                  <line x1="42" y1="28" x2="96" y2="57" stroke="#f59e0b" stroke-width="2.2"/>
+                  <line x1="36" y1="40" x2="88" y2="69" stroke="#f59e0b" stroke-width="2.2"/>
+                  <line x1="118" y1="44" x2="152" y2="18" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+                  <ellipse cx="98" cy="58" rx="28" ry="12" transform="rotate(-32 98 58)" fill="#bae6fd" fill-opacity="0.85" stroke="#1e293b" stroke-width="3.5"/>
+                  <polygon points="84,68 112,50 156,112" fill="#fde047" opacity="0.45"/>
+                  <line x1="104" y1="45" x2="156" y2="112" stroke="#ea580c" stroke-width="2.2"/>
+                  <line x1="96" y1="57" x2="156" y2="112" stroke="#ea580c" stroke-width="2.2"/>
+                  <line x1="88" y1="69" x2="156" y2="112" stroke="#ea580c" stroke-width="2.2"/>
+                  <path d="M 118 116 Q 160 88 214 114 Q 168 138 118 116 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+                  <line x1="126" y1="116" x2="200" y2="114" stroke="#86efac" stroke-width="1.8"/>
+                  <circle cx="156" cy="112" r="6" fill="#fef08a" stroke="#dc2626" stroke-width="2"/>
+                  <path d="M 156 102 Q 150 92 158 84 Q 165 76 158 68" stroke="#94a3b8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                </svg>
+              `
+            }
+          ];
+
+          return `
+            <div class="q10-photo-grid">
+              ${cards.map(c => `
+                <div class="q10-photo-card">
+                  <div class="q10-illus-box">${c.svg}</div>
+                  <div style="font-weight:800; font-size:1.05rem; color:#0f172a;">${c.title}</div>
+                  <select id="${c.id}" class="inline-select" style="width:100%;">
+                    <option value="">請選擇運用的鏡片</option>
+                    ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
+                  </select>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        },
+        evaluate: () => {
+          const v1 = document.getElementById("q10_1").value;
+          const v2 = document.getElementById("q10_2").value;
+          const v3 = document.getElementById("q10_3").value;
+          const v4 = document.getElementById("q10_4").value;
+          if (!v1 || !v2 || !v3 || !v4) {
+            return { valid: false, msg: "請完成全部 4 張圖片的鏡片配對再送出！" };
+          }
+          let hits = 0;
+          if (v1 === "凸面鏡") hits++;
+          if (v2 === "凹透鏡") hits++;
+          if (v3 === "凹面鏡") hits++;
+          if (v4 === "凸透鏡") hits++;
+          return {
+            valid: true,
+            score: Math.round((hits / 4) * 10),
+            userText: `1:${v1}, 2:${v2}, 3:${v3}, 4:${v4}`,
+            correctText: "1:凸面鏡, 2:凹透鏡, 3:凹面鏡, 4:凸透鏡",
+            explanation: "道路轉角反光鏡利用「凸面鏡」發散反射擴大視野；近視眼鏡利用「凹透鏡」發散光線矯正成像位置；手電筒反光罩利用「凹面鏡」將焦點光源反射成平行光束；放大鏡燒樹葉則利用「凸透鏡」折射會聚太陽光於焦點。"
+          };
+        }
+      }
+    ];
+
+    /*************************************************************************
+     * 4. 第 3、4、5、6 關即時物理情境動畫引擎
+     *************************************************************************/
+    function startQ3OceanAnimation() {
+      const canvas = document.getElementById("q3Canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let t = 0;
+
+      function getWaveY(x, time) {
+        const splitX = 330;
+        const baseY = 92;
+        if (x <= splitX) {
+          const phase = x * 0.036 - time * 2.6;
+          return baseY + Math.sin(phase) * 14;
+        } else {
+          const phaseAtSplit = splitX * 0.036;
+          const dx = x - splitX;
+          const phase = phaseAtSplit + dx * 0.072 - time * 2.6;
+          const amp = 14 + Math.min(dx / 280, 1) * 9;
+          return baseY + Math.sin(phase) * amp;
+        }
+      }
+
+      function drawBuoy(x, y, label) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x, 42);
+        ctx.lineTo(x, 145);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(x, y, 11, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 11, y, 22, 6);
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(x - 2, y - 22, 4, 12);
+        ctx.beginPath();
+        ctx.arc(x, y - 24, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, x, 36);
+      }
+
+      function loop() {
+        t += 0.025;
+        ctx.clearRect(0, 0, 680, 235);
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 110);
+        skyGrad.addColorStop(0, "#0c4a6e");
+        skyGrad.addColorStop(1, "#0284c7");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, 680, 235);
+
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(330, 12);
+        ctx.lineTo(330, 235);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "rgba(14, 165, 233, 0.72)";
+        ctx.beginPath();
+        ctx.moveTo(0, 235);
+        for (let x = 0; x <= 680; x += 4) {
+          ctx.lineTo(x, getWaveY(x, t));
+        }
+        ctx.lineTo(680, 235);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= 680; x += 4) {
+          const wy = getWaveY(x, t);
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.moveTo(0, 235);
+        ctx.lineTo(0, 212);
+        ctx.lineTo(310, 212);
+        ctx.quadraticCurveTo(470, 185, 680, 132);
+        ctx.lineTo(680, 235);
+        ctx.closePath();
+        ctx.fill();
+
+        drawBuoy(165, getWaveY(165, t), "深水浮標");
+        drawBuoy(495, getWaveY(495, t), "淺水浮標");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("◀ 深水區（水深、波速快）", 18, 200);
+        ctx.textAlign = "right";
+        ctx.fillText("淺水區（水淺、波速慢）▶", 662, 224);
+
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("海浪前進方向 ➔", 330, 22);
+
+        activeAnimFrameId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function startQ4TrackAnimation() {
+      const canvas = document.getElementById("q4Canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let progress = 0;
+
+      function loop() {
+        progress += 0.008;
+        if (progress > 1.45) progress = 0;
+
+        ctx.clearRect(0, 0, 680, 205);
+
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillRect(0, 0, 680, 118);
+        ctx.fillStyle = "#4ade80";
+        ctx.fillRect(0, 118, 680, 28);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(0, 146, 680, 59);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 166); ctx.lineTo(680, 166);
+        ctx.moveTo(0, 186); ctx.lineTo(680, 186);
+        ctx.stroke();
+
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(625, 34, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("☀️ 晴朗乾燥無風｜氣溫 20℃｜跑道 100 公尺", 340, 26);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath(); ctx.arc(85, 108, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(79, 117, 12, 26);
+        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(85, 122); ctx.lineTo(106, 102); ctx.stroke();
+
+        if (progress < 0.55) {
+          const alpha = Math.max(0, 1 - progress * 1.8);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(112, 92 - progress * 25, 10 + progress * 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const runnerX = 105 + Math.min(progress, 1.35) * 140;
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(runnerX, 142, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(runnerX - 5, 149, 10, 16);
+
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(585, 146); ctx.lineTo(585, 205); ctx.stroke();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(595, 108, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(589, 117, 12, 26);
+
+        const waveRadius = progress * 485;
+        if (waveRadius < 520) {
+          for (let i = 0; i < 3; i++) {
+            const r = waveRadius - i * 24;
+            if (r > 8 && r < 495) {
+              ctx.strokeStyle = i === 0 ? "#d97706" : "rgba(217, 119, 6, 0.5)";
+              ctx.lineWidth = 3.5;
+              ctx.beginPath();
+              ctx.arc(110, 100, r, -0.32, 0.32);
+              ctx.stroke();
+            }
+          }
+        }
+
+        const soundArrived = waveRadius >= 475;
+        ctx.fillStyle = soundArrived ? "#16a34a" : "#475569";
+        ctx.fillRect(515, 52, 148, 30);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(soundArrived ? "⏱️ 聽到槍聲！開始計時" : "⏱️ 等待槍聲傳來...", 589, 72);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText("起點 0m", 85, 196);
+        ctx.fillText("終點 100m", 585, 196);
+
+        activeAnimFrameId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function startQ5ScoutAnimation() {
+      const canvas = document.getElementById("q5Canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let t = 0;
+
+      function loop() {
+        t += 0.012;
+        if (t > 1.35) t = 0;
+
+        ctx.clearRect(0, 0, 680, 210);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, 128);
+        sky.addColorStop(0, "#1e293b");
+        sky.addColorStop(1, "#475569");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 680, 128);
+
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(0, 128, 680, 82);
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(0, 134, 680, 76);
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🐎", 72, 120);
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText("遠方騎兵馬蹄聲", 72, 82);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(545, 118, 36, 10);
+        ctx.beginPath(); ctx.arc(542, 121, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath(); ctx.arc(618, 86, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(613, 94, 10, 34);
+
+        const groundX = 95 + Math.min(t * 780, 460);
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(95, 160);
+        for (let x = 95; x <= groundX; x += 6) {
+          const y = 160 + Math.sin((x - groundX) * 0.28) * 9;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const airR = t * 260;
+        for (let i = 0; i < 3; i++) {
+          const r = airR - i * 28;
+          if (r > 10 && r < 490) {
+            ctx.strokeStyle = i === 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.45)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(95, 108, r, -0.35, 0.12);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = "#fed7aa";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("大地（固體）震動波：高速傳遞 ➔", 115, 194);
+
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillText("空氣（氣體）聲波：傳遞較慢 ➔", 150, 48);
+
+        if (groundX >= 535) {
+          ctx.fillStyle = "#fde047";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("👂 貼地先聽到馬蹄聲！", 565, 58);
+        }
+
+        activeAnimFrameId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function startQ6SonarAnimation() {
+      const canvas = document.getElementById("q6Canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let cycleSec = 0;
+
+      function loop() {
+        cycleSec += 0.028;
+        if (cycleSec >= 4.0) cycleSec = 0;
+
+        ctx.clearRect(0, 0, 680, 235);
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(0, 0, 680, 56);
+        const sea = ctx.createLinearGradient(0, 56, 0, 200);
+        sea.addColorStop(0, "#0284c7");
+        sea.addColorStop(1, "#0c4a6e");
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, 56, 680, 179);
+
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.moveTo(0, 204);
+        ctx.quadraticCurveTo(180, 192, 340, 198);
+        ctx.quadraticCurveTo(510, 204, 680, 194);
+        ctx.lineTo(680, 235);
+        ctx.lineTo(0, 235);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.moveTo(286, 60); ctx.lineTo(394, 60); ctx.lineTo(378, 36); ctx.lineTo(302, 36);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(322, 20, 36, 16);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(346, 10, 8, 10);
+
+        const topY = 66;
+        const botY = 196;
+        if (cycleSec <= 2.0) {
+          const frac = cycleSec / 2.0;
+          const waveY = topY + frac * (botY - topY);
+          for (let i = 0; i < 3; i++) {
+            const wy = waveY - i * 16;
+            if (wy > topY) {
+              ctx.strokeStyle = i === 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.5)";
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(340, wy - 24, 30, 0.22 * Math.PI, 0.78 * Math.PI);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = "#bae6fd";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("⬇ 發射超聲波前往海底...", 405, 128);
+        } else {
+          const frac = (cycleSec - 2.0) / 2.0;
+          const waveY = botY - frac * (botY - topY);
+          for (let i = 0; i < 3; i++) {
+            const wy = waveY + i * 16;
+            if (wy < botY) {
+              ctx.strokeStyle = i === 0 ? "#facc15" : "rgba(250, 204, 21, 0.5)";
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(340, wy + 24, 30, 1.22 * Math.PI, 1.78 * Math.PI);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = "#fde047";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("⬆ 撞擊海底！回聲反射回船...", 405, 128);
+        }
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillRect(18, 78, 212, 86);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("🌊 海水中聲速：1500 m/s", 30, 104);
+        ctx.fillText("⏱️ 往返總時間：4 秒", 30, 128);
+        ctx.fillStyle = "#fde047";
+        ctx.fillText(`目前經過：${cycleSec.toFixed(1)} 秒`, 30, 152);
+
+        activeAnimFrameId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    /*************************************************************************
+     * 5. 畫面切換與入口驗證邏輯
+     *************************************************************************/
+    function verifyPasscode() {
+      const input = document.getElementById("passcodeInput").value.trim();
+      const errBox = document.getElementById("passcodeError");
+      if (input.toLowerCase() !== PASSCODE.toLowerCase()) {
+        errBox.textContent = "❌ 通關密碼錯誤，請向老師確認後再試一次！";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      errBox.classList.add("hidden");
+      document.getElementById("screen-passcode").classList.add("hidden");
+      document.getElementById("screen-student-info").classList.remove("hidden");
+    }
+
+    document.getElementById("passcodeInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") verifyPasscode();
+    });
+
+    function startQuiz() {
+      const cls = document.getElementById("classInput").value.trim();
+      const seatRaw = document.getElementById("seatInput").value.trim();
+      const name = document.getElementById("nameInput").value.trim();
+      const errBox = document.getElementById("studentFormError");
+
+      if (!cls || !seatRaw || !name) {
+        errBox.textContent = "⚠️ 「班級」、「座號」與「姓名」皆為必填欄位，請完整填寫後再開始！";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const seatFormatted = seatRaw.padStart(2, "0");
+      studentInfo = { className: cls, seatNumber: seatFormatted, studentName: name };
+      errBox.classList.add("hidden");
+
+      document.getElementById("studentInfoBadge").textContent = `${cls}班 ${seatFormatted}號 ${name}`;
+      document.getElementById("screen-student-info").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.remove("hidden");
+
+      currentIdx = 0;
+      userRecords = [];
+      loadQuestion(0);
+    }
+
+    /*************************************************************************
+     * 6. 題目載入、互動控制與即時回饋
+     *************************************************************************/
+    function loadQuestion(idx) {
+      stopActiveAnimation();
+      isAnswered = false;
+      const q = QUESTIONS[idx];
+
+      const badge = document.getElementById("domainBadge");
+      badge.textContent = `${q.domain}之領域`;
+      badge.className = `domain-tag ${q.domainClass}`;
+
+      document.getElementById("questionCounterText").textContent = `第 ${idx + 1} / ${QUESTIONS.length} 關`;
+      const currentTotal = userRecords.reduce((acc, r) => acc + r.score, 0);
+      document.getElementById("currentScoreText").textContent = `目前得分：${currentTotal} 分`;
+      document.getElementById("progressBarFill").style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
+
+      document.getElementById("questionTitle").textContent = q.title;
+      document.getElementById("questionScenario").textContent = q.scenario;
+      document.getElementById("questionInteractiveArea").innerHTML = q.render();
+
+      if (typeof q.afterRender === "function") {
+        q.afterRender();
+      }
+
+      document.getElementById("quizValidationMsg").classList.add("hidden");
+      document.getElementById("feedbackPanel").classList.add("hidden");
+      document.getElementById("submitAnswerBtn").classList.remove("hidden");
+      const nextBtn = document.getElementById("nextQuestionBtn");
+      nextBtn.classList.add("hidden");
+      nextBtn.textContent = idx === QUESTIONS.length - 1 ? "完成冒險，結算總成績 🏆" : "前往下一關 ➔";
+    }
+
+    function submitCurrentAnswer() {
+      if (isAnswered) return;
+      const q = QUESTIONS[currentIdx];
+      const res = q.evaluate();
+      const valBox = document.getElementById("quizValidationMsg");
+
+      if (!res.valid) {
+        valBox.textContent = `⚠️ ${res.msg}`;
+        valBox.classList.remove("hidden");
+        return;
+      }
+
+      valBox.classList.add("hidden");
+      isAnswered = true;
+
+      userRecords.push({
+        id: q.id,
+        domain: q.domain,
+        title: q.title,
+        score: res.score,
+        userText: res.userText,
+        correctText: res.correctText
+      });
+
+      const currentTotal = userRecords.reduce((acc, r) => acc + r.score, 0);
+      document.getElementById("currentScoreText").textContent = `目前得分：${currentTotal} 分`;
+
+      const fbPanel = document.getElementById("feedbackPanel");
+      const fbTitle = document.getElementById("feedbackTitle");
+      const fbBody = document.getElementById("feedbackBody");
+
+      fbPanel.classList.remove("hidden", "feedback-correct", "feedback-wrong");
+      if (res.score === 10) {
+        fbPanel.classList.add("feedback-correct");
+        fbTitle.textContent = `🎉 太棒了！完全正確（獲得 ${res.score} / 10 分）`;
+      } else if (res.score > 0) {
+        fbPanel.classList.add("feedback-wrong");
+        fbTitle.textContent = `💡 部分答對（獲得 ${res.score} / 10 分）｜標準答案：${res.correctText}`;
+      } else {
+        fbPanel.classList.add("feedback-wrong");
+        fbTitle.textContent = `🔍 再接再厲（獲得 0 / 10 分）｜標準答案：${res.correctText}`;
+      }
+
+      fbBody.innerHTML = `<strong>【小栗子助教解析】</strong>${res.explanation}`;
+
+      document.getElementById("submitAnswerBtn").classList.add("hidden");
+      document.getElementById("nextQuestionBtn").classList.remove("hidden");
+    }
+
+    function goNextQuestion() {
+      if (currentIdx < QUESTIONS.length - 1) {
+        currentIdx++;
+        loadQuestion(currentIdx);
+      } else {
+        stopActiveAnimation();
+        showFinalResult();
+      }
+    }
+
+    /*************************************************************************
+     * 7. 題型互動輔助函式（第2、5、7、9關）
+     *************************************************************************/
+    function selectSingleMCQ(containerId, btnEl) {
+      if (isAnswered) return;
+      document.querySelectorAll(`#${containerId} .mcq-option`).forEach(el => el.classList.remove("selected"));
+      btnEl.classList.add("selected");
+    }
+
+    function selectQ2Sym(key, sym, btnEl) {
+      if (isAnswered) return;
+      q2Selections[key] = sym;
+      document.querySelectorAll(`#q2_grp_${key} .sym-btn`).forEach(el => el.classList.remove("selected"));
+      btnEl.classList.add("selected");
+    }
+
+    function toggleQ5Order(med, btnEl) {
+      if (isAnswered) return;
+      const existIdx = q5Order.indexOf(med);
+      if (existIdx !== -1) q5Order.splice(existIdx, 1);
+      else if (q5Order.length < 4) q5Order.push(med);
+
+      document.querySelectorAll("#q5_choices button").forEach(b => {
+        b.classList.toggle("selected", q5Order.includes(b.dataset.med));
+      });
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById(`q5_slot_${i}`);
+        if (q5Order[i]) {
+          slot.textContent = `${i + 1}. ${q5Order[i]}`;
+          slot.style.background = "#dbeafe";
+          slot.style.color = "#1e3a8a";
+        } else {
+          slot.textContent = `${i + 1}. ？`;
+          slot.style.background = "#e2e8f0";
+          slot.style.color = "#1e293b";
+        }
+      }
+    }
+
+    function selectQ9(cupKey, numStr, btnEl) {
+      if (isAnswered) return;
+      q9Selections[cupKey] = numStr;
+      document.querySelectorAll(`#q9_${cupKey} .ray-btn`).forEach(el => el.classList.remove("selected"));
+      btnEl.classList.add("selected");
+    }
+
+    function setSlotLens(slotName, lensType) {
+      if (isAnswered) return;
+      periscopeState[slotName].type = lensType;
+      periscopeState.showBeam = false;
+      updatePeriscopePickerUI();
+      renderPeriscopeSVG();
+    }
+
+    function rotateSlotMirror(slotName) {
+      if (isAnswered) return;
+      if (!periscopeState[slotName].type) return;
+      const order = ["backslash", "slash", "horiz", "vert"];
+      const cur = periscopeState[slotName].angle;
+      periscopeState[slotName].angle = order[(order.indexOf(cur) + 1) % order.length];
+      periscopeState.showBeam = false;
+      renderPeriscopeSVG();
+    }
+
+    function removeSlotMirror(slotName) {
+      if (isAnswered) return;
+      periscopeState[slotName].type = null;
+      periscopeState.showBeam = false;
+      updatePeriscopePickerUI();
+      renderPeriscopeSVG();
+    }
+
+    function updatePeriscopePickerUI() {
+      ["top", "bottom"].forEach(slot => {
+        const activeType = periscopeState[slot].type;
+        document.querySelectorAll(`#picker_${slot} .lens-chip`).forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.type === activeType);
+        });
+      });
+    }
+
+    function testPeriscopeLight() {
+      periscopeState.showBeam = true;
+      periscopeState.hasTestedOnce = true;
+      renderPeriscopeSVG();
+
+      if (periscopeState.top.type && periscopeState.bottom.type) {
+        document.getElementById("q7_principle_box").classList.remove("hidden");
+      }
+    }
+
+    function renderPeriscopeSVG() {
+      const svg = document.getElementById("periscopeSvg");
+      if (!svg) return;
+
+      const top = periscopeState.top;
+      const bot = periscopeState.bottom;
+
+      function drawOpticalElement(cx, cy, item) {
+        if (!item.type) {
+          return `<text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#7dd3fc" font-size="12">尚未選擇</text>`;
+        }
+        const degMap = { backslash: 45, slash: -45, horiz: 0, vert: 90 };
+        const deg = degMap[item.angle] || 0;
+        let shape = "";
+        if (item.type === "plane") {
+          shape = `
+            <line x1="-26" y1="0" x2="26" y2="0" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+            <line x1="-26" y1="0" x2="26" y2="0" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          `;
+        } else if (item.type === "concave_m") {
+          shape = `
+            <path d="M -25 -6 Q 0 10 25 -6" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round"/>
+            <path d="M -25 -6 Q 0 10 25 -6" fill="none" stroke="#f3e8ff" stroke-width="2" stroke-linecap="round"/>
+          `;
+        } else if (item.type === "convex_m") {
+          shape = `
+            <path d="M -25 6 Q 0 -10 25 6" fill="none" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+            <path d="M -25 6 Q 0 -10 25 6" fill="none" stroke="#ffedd5" stroke-width="2" stroke-linecap="round"/>
+          `;
+        } else if (item.type === "convex_l") {
+          shape = `<path d="M -25 0 Q 0 -13 25 0 Q 0 13 -25 0 Z" fill="#67e8f9" fill-opacity="0.7" stroke="#22d3ee" stroke-width="2.5"/>`;
+        } else if (item.type === "concave_l") {
+          shape = `<path d="M -24 -8 Q 0 -2 24 -8 L 24 8 Q 0 2 -24 8 Z" fill="#86efac" fill-opacity="0.7" stroke="#4ade80" stroke-width="2.5"/>`;
+        }
+        const label = (LENS_TYPES.find(x => x.id === item.type) || {}).name || "";
+        return `
+          <g transform="translate(${cx}, ${cy}) rotate(${deg})">${shape}</g>
+          <text x="${cx}" y="${cy + 39}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">${label}</text>
+        `;
+      }
+
+      let raySegments = "";
+      let successGlow = false;
+      let statusLabel = "👀 船員觀察窗";
+
+      if (periscopeState.showBeam) {
+        raySegments = `<line x1="55" y1="85" x2="155" y2="85" stroke="#fde047" stroke-width="3.5" stroke-dasharray="6,3"/>`;
+
+        if (!top.type) {
+          raySegments += `<line x1="155" y1="85" x2="190" y2="85" stroke="#fde047" stroke-width="3.5"/>`;
+          statusLabel = "❌ 光線直撞上管壁";
+        } else if (top.type === "convex_l" || top.type === "concave_l") {
+          raySegments += `
+            <line x1="155" y1="85" x2="190" y2="${top.type === 'convex_l' ? 92 : 76}" stroke="#f87171" stroke-width="3"/>
+            <line x1="155" y1="85" x2="190" y2="${top.type === 'convex_l' ? 85 : 95}" stroke="#f87171" stroke-width="3"/>
+          `;
+          statusLabel = "❌ 光線穿透透鏡未轉折";
+        } else if (top.type === "concave_m" || top.type === "convex_m") {
+          raySegments += `
+            <line x1="155" y1="85" x2="132" y2="175" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="4,3"/>
+            <line x1="155" y1="85" x2="178" y2="175" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="4,3"/>
+          `;
+          statusLabel = "❌ 曲面鏡使光線發散/失真";
+        } else if (top.type === "plane") {
+          if (top.angle === "backslash") {
+            raySegments += `<line x1="155" y1="85" x2="155" y2="255" stroke="#fde047" stroke-width="3.5"/>`;
+            if (!bot.type) {
+              raySegments += `<line x1="155" y1="255" x2="155" y2="292" stroke="#fde047" stroke-width="3.5"/>`;
+              statusLabel = "❌ 缺少下方鏡片";
+            } else if (bot.type === "convex_l" || bot.type === "concave_l") {
+              raySegments += `<line x1="155" y1="255" x2="155" y2="292" stroke="#f87171" stroke-width="3.5"/>`;
+              statusLabel = "❌ 光線穿透下透鏡";
+            } else if (bot.type === "concave_m" || bot.type === "convex_m") {
+              raySegments += `
+                <line x1="155" y1="255" x2="275" y2="235" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="4,3"/>
+                <line x1="155" y1="255" x2="275" y2="278" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="4,3"/>
+              `;
+              statusLabel = "❌ 曲面鏡使成像扭曲";
+            } else if (bot.type === "plane") {
+              if (bot.angle === "backslash") {
+                raySegments += `<line x1="155" y1="255" x2="332" y2="255" stroke="#4ade80" stroke-width="4.5"/>`;
+                successGlow = true;
+                statusLabel = "✅ 成功看見船隻！";
+              } else if (bot.angle === "slash") {
+                raySegments += `<line x1="155" y1="255" x2="120" y2="255" stroke="#f87171" stroke-width="3.5"/>`;
+                statusLabel = "❌ 下鏡角度反了";
+              } else if (bot.angle === "horiz") {
+                raySegments += `<line x1="155" y1="255" x2="155" y2="115" stroke="#f87171" stroke-width="3"/>`;
+                statusLabel = "❌ 光線原路彈回";
+              } else {
+                raySegments += `<line x1="155" y1="255" x2="155" y2="292" stroke="#f87171" stroke-width="3"/>`;
+                statusLabel = "❌ 下鏡角度不正確";
+              }
+            }
+          } else if (top.angle === "slash") {
+            raySegments += `<line x1="155" y1="85" x2="155" y2="50" stroke="#f87171" stroke-width="3.5"/>`;
+            statusLabel = "❌ 上鏡角度反了";
+          } else if (top.angle === "vert") {
+            raySegments += `<line x1="155" y1="85" x2="80" y2="95" stroke="#f87171" stroke-width="3"/>`;
+            statusLabel = "❌ 光線被彈回外面";
+          } else {
+            raySegments += `<line x1="155" y1="85" x2="190" y2="85" stroke="#f87171" stroke-width="3"/>`;
+            statusLabel = "❌ 上鏡角度不正確";
+          }
+        }
+      }
+
+      svg.innerHTML = `
+        <rect x="0" y="125" width="440" height="215" fill="#0c4a6e" opacity="0.55"/>
+        <line x1="0" y1="125" x2="440" y2="125" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8,4"/>
+        <text x="360" y="116" fill="#7dd3fc" font-size="13" font-weight="700">海平面</text>
+
+        <polygon points="15,96 68,96 58,112 24,112" fill="#f97316"/>
+        <polygon points="40,66 40,94 60,94" fill="#fef08a"/>
+        <text x="15" y="55" fill="#fde047" font-size="13" font-weight="800">🚢 目標船隻</text>
+
+        <path d="M 85 50 L 190 50 L 190 222 L 305 222 L 305 292 L 120 292 L 120 118 L 85 118 Z"
+              fill="#1e293b" stroke="#94a3b8" stroke-width="4" stroke-linejoin="round"/>
+
+        <rect x="125" y="55" width="60" height="60" rx="10" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-dasharray="4,3"/>
+        <text x="200" y="78" fill="#bae6fd" font-size="13" font-weight="700">上轉角插槽</text>
+        ${drawOpticalElement(155, 85, top)}
+
+        <rect x="125" y="225" width="60" height="60" rx="10" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-dasharray="4,3"/>
+        <text x="120" y="316" fill="#bae6fd" font-size="13" font-weight="700">下轉角插槽</text>
+        ${drawOpticalElement(155, 255, bot)}
+
+        ${raySegments}
+
+        <circle cx="355" cy="255" r="24" fill="${successGlow ? '#dcfce7' : '#e2e8f0'}" stroke="${successGlow ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+        <circle cx="348" cy="255" r="8" fill="#0f172a"/>
+        <circle cx="346" cy="252" r="2.5" fill="#ffffff"/>
+        <text x="352" y="302" text-anchor="middle" fill="${successGlow ? '#4ade80' : '#fde047'}" font-size="13" font-weight="800">
+          ${statusLabel}
+        </text>
+      `;
+    }
+
+    /*************************************************************************
+     * 8. 成績結算與自動上傳 Google Sheets
+     *************************************************************************/
+    function showFinalResult() {
+      document.getElementById("screen-quiz").classList.add("hidden");
+      document.getElementById("screen-result").classList.remove("hidden");
+
+      const totalScore = userRecords.reduce((s, r) => s + r.score, 0);
+      const waveScore = userRecords.filter(r => r.domain === "波").reduce((s, r) => s + r.score, 0);
+      const soundScore = userRecords.filter(r => r.domain === "聲音").reduce((s, r) => s + r.score, 0);
+      const lightScore = userRecords.filter(r => r.domain === "光").reduce((s, r) => s + r.score, 0);
+
+      document.getElementById("resultStudentLabel").textContent =
+        `${studentInfo.className}班 ${studentInfo.seatNumber}號 ${studentInfo.studentName}`;
+      document.getElementById("finalTotalScore").textContent = `${totalScore} 分`;
+      document.getElementById("waveDomainScore").textContent = `${waveScore} / 30 分`;
+      document.getElementById("soundDomainScore").textContent = `${soundScore} / 30 分`;
+      document.getElementById("lightDomainScore").textContent = `${lightScore} / 40 分`;
+
+      let rank = "🏅 潛力科學探險家";
+      if (totalScore >= 90) rank = "👑 波光幻境大宗師";
+      else if (totalScore >= 75) rank = "🌟 光影波動領航員";
+      else if (totalScore >= 60) rank = "🔭 實驗室見習研究員";
+      document.getElementById("resultRankBadge").textContent = rank;
+
+      const tbody = document.getElementById("resultDetailTableBody");
+      tbody.innerHTML = userRecords.map(r => `
+        <tr>
+          <td><strong>第 ${r.id} 關</strong></td>
+          <td>${r.domain}</td>
+          <td>${r.title.split("｜")[1] || r.title}</td>
+          <td>${r.userText}</td>
+          <td>${r.correctText}</td>
+          <td style="font-weight:800; color:${r.score === 10 ? '#059669' : '#dc2626'};">${r.score} / 10</td>
+        </tr>
+      `).join("");
+
+      uploadResultsToGAS();
+    }
+
+    async function uploadResultsToGAS() {
+      const statusEl = document.getElementById("uploadStatusText");
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("在此貼上")) {
+        statusEl.textContent = "⚠️ 尚未設定 Google Apps Script 網址，成績目前僅顯示於本機畫面。";
+        return;
+      }
+
+      statusEl.textContent = "⏳ 正在自動將成績上傳至老師的 Google Sheets 資料庫...";
+
+      const totalScore = userRecords.reduce((s, r) => s + r.score, 0);
+      const waveScore = userRecords.filter(r => r.domain === "波").reduce((s, r) => s + r.score, 0);
+      const soundScore = userRecords.filter(r => r.domain === "聲音").reduce((s, r) => s + r.score, 0);
+      const lightScore = userRecords.filter(r => r.domain === "光").reduce((s, r) => s + r.score, 0);
+
+      const payload = {
+        timestamp: new Date().toLocaleString("zh-TW", { hour12: false }),
+        className: studentInfo.className,
+        seatNumber: studentInfo.seatNumber,
+        studentName: studentInfo.studentName,
+        totalScore,
+        waveScore,
+        soundScore,
+        lightScore,
+        q1: `${userRecords[0]?.score ?? 0}分 (${userRecords[0]?.userText ?? ""})`,
+        q2: `${userRecords[1]?.score ?? 0}分 (${userRecords[1]?.userText ?? ""})`,
+        q3: `${userRecords[2]?.score ?? 0}分 (${userRecords[2]?.userText ?? ""})`,
+        q4: `${userRecords[3]?.score ?? 0}分 (${userRecords[3]?.userText ?? ""})`,
+        q5: `${userRecords[4]?.score ?? 0}分 (${userRecords[4]?.userText ?? ""})`,
+        q6: `${userRecords[5]?.score ?? 0}分 (${userRecords[5]?.userText ?? ""})`,
+        q7: `${userRecords[6]?.score ?? 0}分 (${userRecords[6]?.userText ?? ""})`,
+        q8: `${userRecords[7]?.score ?? 0}分 (${userRecords[7]?.userText ?? ""})`,
+        q9: `${userRecords[8]?.score ?? 0}分 (${userRecords[8]?.userText ?? ""})`,
+        q10: `${userRecords[9]?.score ?? 0}分 (${userRecords[9]?.userText ?? ""})`,
+        detailSummary: userRecords.map(r => `Q${r.id}[${r.score}分]:${r.userText}`).join(" | ")
+      };
+
+      try {
+        await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = "✅ 成績與作答明細已成功自動上傳至 Google Sheets！";
+      } catch (err) {
+        statusEl.textContent = "❌ 上傳發生網路異常，請點擊右側「重新傳送紀錄」按鈕重試。";
+      }
+    }
+  </script>
+</body>
+</html>
