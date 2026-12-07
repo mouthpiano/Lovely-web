@@ -259,6 +259,10 @@
           <p class="text-sm text-slate-400 mt-1">請輸入你的玩家名稱（例如：座號＋姓名），系統將為你產生專屬 5×5 賓果盤</p>
         </div>
         <form id="form-player-login" class="max-w-sm mx-auto space-y-3">
+          <div>
+            <label for="input-player-room" class="block text-xs font-bold text-slate-400 mb-1">教室房間代碼（4位數）</label>
+            <input id="input-player-room" type="text" maxlength="8" required placeholder="例如：4829" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-center font-black text-lg tracking-widest" />
+          </div>
           <input id="input-player-name" type="text" maxlength="16" required placeholder="請輸入玩家名稱..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-center font-bold text-lg" />
           <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-extrabold text-base shadow-lg shadow-cyan-500/25 transition-all">
             進入遊戲並產生賓果盤
@@ -491,10 +495,27 @@
       <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-inner">
         <div id="qr-modal-code" class="flex items-center justify-center"></div>
       </div>
+      <!-- Short URL for Laptop Students -->
+      <div class="bg-amber-500/10 border border-amber-400/40 rounded-2xl p-3 space-y-1.5 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold text-amber-300 flex items-center gap-1">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>筆電手動輸入短網址</span>
+          </span>
+          <button id="btn-copy-short-url" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition-all">
+            複製短網址
+          </button>
+        </div>
+        <div id="qr-modal-short-url" class="text-base sm:text-lg font-black text-white font-mono tracking-wide break-all select-all">
+          短網址產生中...
+        </div>
+      </div>
+
+      <!-- Full Direct Link -->
       <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2">
-        <input id="qr-modal-url" type="text" readonly class="flex-1 bg-transparent text-[11px] text-slate-300 font-mono focus:outline-none truncate" />
+        <input id="qr-modal-url" type="text" readonly class="flex-1 bg-transparent text-[11px] text-slate-400 font-mono focus:outline-none truncate" />
         <button id="btn-copy-qr-url" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0">
-          複製連結
+          複製原網址
         </button>
       </div>
     </div>
@@ -1262,12 +1283,16 @@
       fbPollTimer = setInterval(pollFirebase, 1200);
     }
 
+    const DEFAULT_FIREBASE_URL = 'https://element-bingo30-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const shortUrlCache = {};
+
     function buildStudentJoinUrl() {
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const params = new URLSearchParams();
       params.set('room', state.roomCode);
-      if (cleanDbUrl(state.firebaseUrl)) {
-        params.set('db', cleanDbUrl(state.firebaseUrl));
+      const db = cleanDbUrl(state.firebaseUrl);
+      if (db) {
+        if (db !== DEFAULT_FIREBASE_URL) params.set('db', db);
       } else {
         // Static fallback: encode teacher settings directly into URL
         const cfg = {
@@ -1585,6 +1610,8 @@
       if (!player) {
         loginCard.classList.remove('hidden');
         gameCard.classList.add('hidden');
+        const roomIn = document.getElementById('input-player-room');
+        if (roomIn && !roomIn.value) roomIn.value = state.roomCode;
         return;
       }
 
@@ -1851,10 +1878,19 @@
       resetRound(true);
     });
 
-    document.getElementById('form-player-login').addEventListener('submit', (e) => {
+    document.getElementById('form-player-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('input-player-name').value.trim();
+      const roomInput = document.getElementById('input-player-room').value.trim();
       if (!name) return;
+      if (roomInput && roomInput !== state.roomCode) {
+        state.roomCode = roomInput;
+        state.isStudentClient = true;
+        await pollFirebase();
+        startFirebasePolling();
+      } else if (state.isStudentClient) {
+        await pollFirebase();
+      }
       SoundFX.init();
       const pid = 'real_' + TAB_ID;
       const joined = joinOrUpdateRealPlayer(pid, name, null, true);
@@ -2024,27 +2060,123 @@
       return true;
     }
 
-    // QR Code & Firebase Guide Listeners
-    document.getElementById('btn-tv-qr').addEventListener('click', () => {
+    function fetchIsGdJsonp(longUrl) {
+      return new Promise((resolve) => {
+        const cbName = 'isgd_cb_' + Math.random().toString(36).slice(2, 8);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          delete window[cbName];
+          script.remove();
+          resolve(null);
+        }, 4500);
+        window[cbName] = (data) => {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          resolve(data && data.shorturl ? data.shorturl : null);
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          resolve(null);
+        };
+        script.src = `https://is.gd/create.php?format=json&callback=${cbName}&url=${encodeURIComponent(longUrl)}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchShortUrl(longUrl) {
+      if (shortUrlCache[longUrl]) return shortUrlCache[longUrl];
+      if (!longUrl.startsWith('https://')) return null;
+      try {
+        const res = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.shorturl) {
+            shortUrlCache[longUrl] = data.shorturl;
+            return data.shorturl;
+          }
+        }
+      } catch (e) {}
+      const jsonpShort = await fetchIsGdJsonp(longUrl);
+      if (jsonpShort) {
+        shortUrlCache[longUrl] = jsonpShort;
+        return jsonpShort;
+      }
+      try {
+        const res2 = await fetch('https://spoo.me/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+          body: `url=${encodeURIComponent(longUrl)}`
+        });
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (data2 && data2.short_url) {
+            shortUrlCache[longUrl] = data2.short_url;
+            return data2.short_url;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // QR Code & Short URL Listeners
+    document.getElementById('btn-tv-qr').addEventListener('click', async () => {
       const joinUrl = buildStudentJoinUrl();
       document.getElementById('qr-modal-room').textContent = state.roomCode;
       document.getElementById('qr-modal-url').value = joinUrl;
       document.getElementById('qr-modal-mode-desc').textContent = cleanDbUrl(state.firebaseUrl)
-        ? '雲端即時連線已啟用：學生掃碼即可與大電視同步對戰！'
+        ? '手機掃描 QR Code 或筆電輸入短網址／房號即可同步對戰！'
         : '目前未設定 Firebase：學生掃碼將套用老師設定的題庫範圍（單機對獎）';
       const codeBox = document.getElementById('qr-modal-code');
       codeBox.innerHTML = '';
       if (typeof QRCode !== 'undefined') {
         new QRCode(codeBox, {
           text: joinUrl,
-          width: 220,
-          height: 220,
+          width: 210,
+          height: 210,
           colorDark: '#0f172a',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
         });
       }
+      const shortEl = document.getElementById('qr-modal-short-url');
       document.getElementById('qr-modal').classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      if (joinUrl.startsWith('blob:')) {
+        shortEl.className = 'text-xs sm:text-sm font-bold text-amber-200 leading-relaxed';
+        shortEl.textContent = '目前為預覽暫時網址，無法縮短；上傳到 GitHub Pages 後會自動產生 https://is.gd/xxxxx 超短網址！';
+        return;
+      }
+
+      shortEl.className = 'text-base sm:text-lg font-black text-white font-mono tracking-wide break-all select-all';
+      shortEl.textContent = shortUrlCache[joinUrl] || '短網址產生中...';
+      if (!shortUrlCache[joinUrl]) {
+        const short = await fetchShortUrl(joinUrl);
+        shortEl.textContent = short || joinUrl;
+      }
+    });
+
+    document.getElementById('btn-copy-short-url').addEventListener('click', () => {
+      const text = document.getElementById('qr-modal-short-url').textContent.trim();
+      if (!text || text === '短網址產生中...') return;
+      try {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast('已複製短網址！', 'success');
+      } catch (e) {
+        showToast('複製完成', 'success');
+      }
     });
 
     document.getElementById('btn-close-qr-modal').addEventListener('click', () => {
